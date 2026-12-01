@@ -1,8 +1,8 @@
-AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 2.5c
-======================================================
+AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 2.6
+========================================
 Al abrir aparece la ventana de bienvenida; el botón "Informe de Ejecución Presupuestaria" abre este agente.
 
-CONTROL Y SEGUIMIENTO GLOSAS (versión 2.5c)
+CONTROL Y SEGUIMIENTO GLOSAS (versión 2.6)
   - Botón "Control y Seguimiento Glosas" en la bienvenida. La primera vez, pulse "Configurar libro…" y elija el
     archivo "Sistema Control Glosas MINAGRI 2027.xlsx" de la carpeta compartida de UPROGE. Con "Configurar
     repositorio…" elija la carpeta donde se guardan los archivos.

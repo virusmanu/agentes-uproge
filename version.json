@@ -1,6 +1,6 @@
 {
   "programa": "Agentes de Apoyo a la Gestión – UPROGE",
-  "version": "2.5g",
+  "version": "2.6",
   "fecha": "01-12-2026",
   "cambios": [
     "[Baja] Quitados de la ventana del Informe de Ejecución los botones \"Actualizaciones\" e \"Historial de versiones\"; ahora están en la bienvenida, en tamaño pequeño, con el botón \"Actualizar\"",
