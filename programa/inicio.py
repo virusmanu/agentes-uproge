@@ -29,8 +29,8 @@ def _abrir_control_glosas():
 
 # Agentes disponibles, en el orden en que aparecen los botones.
 AGENTES = [
-    {'titulo': 'Ejecución Presupuestaria - Power BI',
-     'detalle': 'Consolidado mensual MINAGRI para el Informe de Ejecución en Power BI',
+    {'titulo': 'Informe de Ejecución Presupuestaria',
+     'detalle': 'Consolidado mensual MINAGRI y dashboard del mes',
      'abrir': _abrir_ejecucion},
     {'titulo': 'Control y Seguimiento Glosas',
      'detalle': 'Plazos, insumos y cumplimiento de las glosas de información de la Partida 13',

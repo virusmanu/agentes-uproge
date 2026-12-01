@@ -37,6 +37,23 @@ def ruta_libro():
     return v
 
 
+CLAVE_RUTA = 'archivo_control_glosas'
+
+
+def guardar_ruta(ruta):
+    """Guarda la ruta del libro en config.ini (clave archivo_control_glosas) sin tocar el resto del archivo."""
+    lineas = open(CONFIG, encoding='utf-8').read().splitlines() if os.path.exists(CONFIG) else ['[RUTAS]']
+    out, puesto = [], False
+    for l in lineas:
+        if not puesto and '=' in l and not l.lstrip().startswith(';') and l.split('=', 1)[0].strip() == CLAVE_RUTA:
+            out.append(f'{CLAVE_RUTA} = {ruta}'); puesto = True
+        else:
+            out.append(l)
+    if not puesto:
+        out.append(f'{CLAVE_RUTA} = {ruta}')
+    open(CONFIG, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+
+
 def _fecha(v):
     if v is None or v == '': return None
     if isinstance(v, datetime.datetime): return v.date()
@@ -54,7 +71,8 @@ def cargar(ruta):
     import openpyxl
     if not ruta or not os.path.exists(ruta):
         raise ErrorControlGlosas('No se encontró el libro de control de glosas.\n\n'
-                                 'Indique su ruta en config.ini, clave archivo_control_glosas.')
+                                 'Use el botón "Configurar libro" para elegir el archivo '
+                                 '"Sistema Control Glosas MINAGRI 2027.xlsx".')
     try:
         wb = openpyxl.load_workbook(ruta, data_only=False)
     except PermissionError:

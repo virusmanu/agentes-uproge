@@ -1,12 +1,12 @@
 {
- "version": "2.5",
+ "version": "2.5b",
  "archivos": {
   "1_INSTALAR.bat": "1e1511bacfa68a0f997672d6ee8263ad47ea3417e0aa2a3076c9cddd46038d75",
   "2_EJECUTAR_AGENTE.bat": "1f89b64e2188a0c319f854505bc98e0eebd72cb90dac6157afa47f3b3c65f7f4",
   "3_ABRIR_AGENTE_VENTANA.bat": "f56cf3f07a428ac1b96daad8438c46eb902f26b244b83b207e3ef72010ebe5e6",
   "4_CREAR_ACCESO_DIRECTO_EN_ESCRITORIO.bat": "eb57a5b9faf526bf692880b89de98bdf9bb9531b580cf0a6f058e8725ca35324",
   "5_ACTUALIZAR_AGENTE.bat": "3af94e2a66a6ed5e3deca526acbbf331c37e6bd113f56754cfa812b570932d05",
-  "LEEME.txt": "11b74982629cb2f24eb04db9298887f3ec77df8406a00d044630743214fedac7",
+  "LEEME.txt": "6f9185d5ce3e35ac62afe003f67b2b4a78b4449116f5a07686e95074a16c3a96",
   "config.ini": "cf3a93569479d34961ed56e1693c770c1a53c92d36b6ae48a8ecb8863bc735bf",
   "programa/_vendor/leaflet/LICENSE.txt": "53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb",
   "programa/_vendor/leaflet/leaflet.css": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6",
@@ -76,8 +76,8 @@
   "programa/actualizar.py": "8cc0744a6f637fd4cba54c149014995fa96af6a3818a5905b2558a7461d27aee",
   "programa/anio_nuevo.py": "f39be12b808e16678cd6ac9b72e8c68aa58ea8a18d70645e22386a19a6ff45ef",
   "programa/bitacora.py": "cdfa76fe46bb52923dc7625abecaa912343edd24b00540ab6a8f90895c5509be",
-  "programa/control_glosas.py": "15973cd095d82d82071b43196e65c3e1f9a9eb79fc80e03c8c13abaeec88edbf",
-  "programa/control_glosas_datos.py": "d33e1b58fcdfe2653db4ca2ec71e4e41bcf3f6fdfffd6836b5d5bf1cac8b1365",
+  "programa/control_glosas.py": "ae71fa504ad35b6b7c029de60b414ac034a3f62a87c5dd2635fa423b8a367715",
+  "programa/control_glosas_datos.py": "18e190756057f5979cfa8f07a9cf5c44dc498db43ac3f30256ada0333e12d9d2",
   "programa/crear_acceso.ps1": "d827174f212b03b59706d934bd80f964d2d494a79716130389704757dc0e24df",
   "programa/dashboard.py": "07f0a74fb632578fc17addc807746d5549a742efef808a4afc9b4da1dec4cf2e",
   "programa/decretos.py": "f9f839a0e6244f43a91e5cf154b55247ef64514aff8988386d48390d18bcc84f",
@@ -85,11 +85,11 @@
   "programa/editor_catalogo.py": "e2730a60ebd57fb4f1e8dd0ed47e636a5878962e00552697a99ef81afa83eb10",
   "programa/ejecutar.py": "16a92f2c9970a89b5499e0d07bd1fa6b526049dbbe6e3dea3caeb615d0298bf1",
   "programa/firma.py": "5256313c93a3564f7266666411829ddb627c447e9ac42343652bd104b83055f6",
-  "programa/gui_ejecucion.py": "11871c5da6459f1d306ecff59e852c0d01e1baaa2e5c0084c03e5ad5e823017e",
+  "programa/gui_ejecucion.py": "688d31913d2efb62b79d7e92642dfcb43943c6d08d7084a41c16c64fe25ba969",
   "programa/historia.py": "991fa5e388a86f78e5c5ab7b79d1713e1aaaf3b64f57fc90fdccadb289eb0cc9",
   "programa/historial.json": "726eae61476e360ae0cc36bdba2d778798a98e46da34698993bc920e968af381",
   "programa/ideas.py": "c75b917aaa742454d120640e79e9313d230d102bba9182b74fc222a3f71e5457",
-  "programa/inicio.py": "9a49689629cf48071eb2e4751ed4416b7e5fad0761878eac9b47db4b3c7a68f1",
+  "programa/inicio.py": "2537cc1f914d4962255a4d48ceb31872a434867e780897515dca9e1be6e481b2",
   "programa/mensualizado.py": "89997189bb9964996814f21c05384e7a014bec3edd4356e291234ec964675cf2",
   "programa/motor.py": "c9be8ec73d3b4678f4e93a88865bd2fe37bc2071f9b3524baaaca974d37da21d",
   "programa/origen.json": "6c5b17a1f24eb4b0f3dd81f8a117473b96f855e998212c4b11f07b7238d7aba9",
@@ -112,7 +112,7 @@
   "recursos/agente.png": "67a087401b5280235bb5fd670e5be66e313ba157fc4dfc6d9367980ab45a3d06",
   "recursos/logo.png": "9361547cfb0c6d5b2557de1160730401815240cef5ecc7b8dd627a95844b5fa3",
   "recursos/logo_grande.png": "4841eaf41dd561f01f9a7fa77bcb24e7564193d04464a4db7357a58b6b7dbf79",
-  "version.json": "f463820fcae87041db8350da97299932619867d43d164123b5597fed90bef6fc"
+  "version.json": "840907be96b3d268752e14fe9312b77b6c50aa8c11875152e51c1107fc468ae2"
  },
- "firma": "0e69ee447d33bac529de4789c4b4b9f903579b9b3eb538c87465970c38e2de9809a454ba63cc6571220c24cad4ac1a21550b96b9b183c9d3d05eaccbbb8f7003"
+ "firma": "7e553b0e73b35ec3b887653802645ee6addc6e2dc199b0ebd1641044f2d43a950fb87decc3542e40362a4f860222a637b724d382e47369da3ad3419d8815b600"
 }

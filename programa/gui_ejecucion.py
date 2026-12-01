@@ -145,7 +145,7 @@ class App(tk.Tk):
         tk.Frame(cab, width=1, height=56, bg=GRIS_BORDE).pack(side='left', padx=(0, 18))
         txt = tk.Frame(cab, bg=BLANCO); txt.pack(side='left')
         tk.Label(txt, text='Agente de Ejecución Presupuestaria', font=self.f['titulo'], bg=BLANCO, fg=AZUL_OSC).pack(anchor='w')
-        tk.Label(txt, text='UPROGE · Informe de Ejecución Mensual Power BI · Partida 13', font=self.f['sub'], bg=BLANCO, fg=GRIS_SUAVE).pack(anchor='w')
+        tk.Label(txt, text='UPROGE · Informe de Ejecución Presupuestaria · Partida 13', font=self.f['sub'], bg=BLANCO, fg=GRIS_SUAVE).pack(anchor='w')
         tk.Frame(self, height=1, bg=GRIS_BORDE).pack(fill='x')
 
     def _tarjeta(self, padre, numero, titulo, **pack):

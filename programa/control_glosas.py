@@ -4,14 +4,14 @@ La lógica (lectura y registro en el libro) está en control_glosas_datos.py."""
 import os, sys, datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tkinter as tk
-from tkinter import ttk, messagebox, font as tkfont
+from tkinter import ttk, messagebox, filedialog, font as tkfont
 import control_glosas_datos as CG
 
 AZUL = '#006fb3'; AZUL_OSC = '#0a132d'; AZUL_CLARO = '#a8b7c7'; ROJO = '#fe6565'; AMARILLO = '#f2c728'
 GRIS_FONDO = '#f8f9fa'; GRIS_BORDE = '#dee2e6'; GRIS_TEXTO = '#4a4a4a'; GRIS_SUAVE = '#6c757d'; BLANCO = '#ffffff'
 RAIZ_AGENTE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RECURSOS = os.path.join(RAIZ_AGENTE, 'recursos')
-VERSION_GLOSAS = '2.5'
+VERSION_GLOSAS = '2.5b'
 FMT = '%d-%m-%Y'
 
 
@@ -126,6 +126,26 @@ class ControlGlosas(tk.Tk):
         self.lbl_pie = tk.Label(pie, text='', font=self.f['chica'], bg=GRIS_FONDO, fg=GRIS_SUAVE)
         self.lbl_pie.pack(side='left')
         ttk.Button(pie, text='Actualizar', style='Secundario.TButton', command=self.recargar).pack(side='right')
+        ttk.Button(pie, text='Configurar libro…', style='Secundario.TButton', command=self.configurar_libro).pack(side='right', padx=(0, 8))
+
+    def configurar_libro(self):
+        """Elegir el libro de control de glosas (como 'Configurar carpetas' en Power BI). Se valida antes de guardar."""
+        actual = CG.ruta_libro()
+        ini = os.path.dirname(actual) if actual and os.path.exists(actual) else os.path.expanduser('~')
+        r = filedialog.askopenfilename(parent=self, title='Elegir el libro de control de glosas', initialdir=ini,
+                                       filetypes=[('Excel', '*.xlsx')])
+        if not r: return
+        r = os.path.normpath(r)
+        try:
+            CG.cargar(r)
+        except Exception as e:
+            messagebox.showerror('Libro no válido', str(e) if isinstance(e, CG.ErrorControlGlosas) else f'{type(e).__name__}: {e}', parent=self)
+            return
+        try:
+            CG.guardar_ruta(r)
+        except Exception as e:
+            messagebox.showerror('No se pudo guardar', f'{type(e).__name__}: {e}', parent=self); return
+        self.recargar()
 
     # ------------------------------------------------------------ datos
     def recargar(self):

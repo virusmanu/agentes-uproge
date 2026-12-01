@@ -1,8 +1,10 @@
 {
   "programa": "Agentes de Apoyo a la Gestión – UPROGE",
-  "version": "2.5",
+  "version": "2.5b",
   "fecha": "01-12-2026",
   "cambios": [
+    "[Media] Control y Seguimiento Glosas: botón \"Configurar libro…\" para elegir el archivo de control con el explorador (se revisa antes de guardar la ruta), en lugar de editar config.ini a mano",
+    "[Baja] Botón de Ejecución renombrado \"Informe de Ejecución Presupuestaria\", sin la mención a Power BI en la bienvenida ni en la ventana",
     "[Media] Nuevo agente \"Control y Seguimiento Glosas\" (botón en la bienvenida): visor de plazos, insumos por entregar y pendientes de los próximos 60 días, con las vencidas sin cumplir siempre a la vista",
     "[Media] Ventana \"Ingreso de cumplimiento de Glosas\": tipo de glosa, partida, capítulo, programa, glosa de información, entrega, resultado y N° de oficios del servicio y de UPROGE; SUBSE solo registra la fecha del correo",
     "[Baja] Antes de cada cambio, el agente guarda una copia de respaldo del libro de control en la carpeta respaldos; la ruta del libro va en config.ini (archivo_control_glosas)",
