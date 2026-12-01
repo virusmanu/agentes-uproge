@@ -95,6 +95,30 @@ def _txt(v):
     return '' if v is None else str(v).strip()
 
 
+def es_version_2(wb):
+    """Libro con la estructura de diciembre 2026 (columna AC de resultado y hojas BD_GLOSAS, INFORME, CORTES)."""
+    return ('BD_GLOSAS' in wb.sheetnames and 'CORTES' in wb.sheetnames
+            and wb['SEGUIMIENTO_2027'].cell(5, 29).value == 'Resultado de la revisión')
+
+
+def estado_de(e, hoy):
+    """Mismo cálculo que la columna L del libro (fórmula): el agente lo replica para leer sin depender de Excel."""
+    if e['periodo'] == 'Por evento':
+        return 'No aplica (evento no ocurrido)'
+    if e['fecha_oficio']:
+        if e['vence'] and e['fecha_oficio'] > e['vence']:
+            return 'Cumplido fuera de plazo'
+        return 'Cumplido con observación' if e['resultado'] == 'Con observación' else 'Cumplido sin observación'
+    if not e['vence']:
+        return 'Sin fecha'
+    return 'Vencido sin cumplir' if e['vence'] < hoy else 'Pendiente'
+
+
+def insumo_pendiente(valor):
+    """Vacío o 'Pendiente' = no recibido. 'No aplica' no cuenta como pendiente."""
+    return valor is None or _txt(valor) in ('', 'Pendiente')
+
+
 def cargar(ruta):
     """Devuelve el libro como listas de diccionarios. Lanza ErrorControlGlosas si falta algo."""
     import openpyxl
@@ -109,17 +133,23 @@ def cargar(ruta):
     for hoja in ('SEGUIMIENTO_2027', 'COMPROMISOS', 'CATALOGO_GLOSAS', 'PARAMETROS'):
         if hoja not in wb.sheetnames:
             raise ErrorControlGlosas(f'Al libro le falta la hoja {hoja}.')
+    if not es_version_2(wb):
+        raise ErrorControlGlosas('El libro es de una versión anterior del control de glosas.\n\n'
+                                 'Pulse "Actualizar estructura del libro" (se guarda una copia antes).')
+    hoy = datetime.date.today()
     entregas = []
     for r in wb['SEGUIMIENTO_2027'].iter_rows(min_row=6, values_only=True):
         if not r[0]: continue
-        entregas.append({
+        e = {
             'id': _txt(r[0]), 'id_comp': _txt(r[1]), 'responsable': _txt(r[2]), 'servicio': _txt(r[3]),
             'id_glosa': _txt(r[4]), 'parte': _txt(r[5]), 'nivel': _txt(r[6]), 'periodicidad': _txt(r[7]),
-            'periodo': _txt(r[8]), 'paquete': _txt(r[9]), 'vence': _fecha(r[10]), 'estado': _txt(r[11]),
-            'oficio': _txt(r[12]), 'fecha_oficio': _fecha(r[13]),
-            'insumos': {s: _txt(r[17 + i]) for i, s in enumerate(SERVICIOS_INSUMO)},
+            'periodo': _txt(r[8]), 'paquete': _txt(r[9]), 'vence': _fecha(r[10]),
+            'oficio': _txt(r[12]), 'fecha_oficio': _fecha(r[13]), 'resultado': _txt(r[28]),
+            'insumos': {s: r[17 + i] for i, s in enumerate(SERVICIOS_INSUMO)},
             'uproge': _txt(r[23]), 'materia': _txt(r[26]),
-        })
+        }
+        e['estado'] = estado_de(e, hoy)
+        entregas.append(e)
     compromisos = {}
     for r in wb['COMPROMISOS'].iter_rows(min_row=6, values_only=True):
         if not r[0]: continue
@@ -167,7 +197,8 @@ def vista_60_dias(datos, hoy=None):
         if es_ministerial(e) and e['vence'] is not None:
             pi = plazo_insumo(e, datos['dias'])
             if pi is not None and pi <= hasta and e['vence'] >= hoy:
-                faltan = [s for s in SERVICIOS_INSUMO if e['insumos'].get(s) == 'Pendiente']
+                faltan = [s for s in SERVICIOS_INSUMO if insumo_pendiente(e['insumos'].get(s))
+                          and _txt(e['insumos'].get(s)) != '—']
                 if faltan:
                     insumos.append({'entrega': e, 'plazo': pi, 'faltan': faltan})
     plazos.sort(key=lambda e: e['vence']); pendientes.sort(key=lambda e: e['vence'])
@@ -271,7 +302,8 @@ def _actualizar_fila(ruta, id_entrega, cambios):
         fila = next((c.row for c in ws['A'] if c.value == id_entrega), None)
         if fila is None: raise ErrorControlGlosas('La entrega no está en el libro.')
         for col, val in cambios.items():
-            ws.cell(row=fila, column=col, value=val)
+            celda = ws.cell(row=fila, column=col, value=val)
+            if isinstance(val, datetime.datetime): celda.number_format = 'dd-mm-yyyy'
         return wb, fila
     except PermissionError:
         raise ErrorControlGlosas('El libro está abierto en Excel. Ciérrelo y vuelva a intentar.')
@@ -296,12 +328,12 @@ def registrar(datos, id_entrega, resultado, fecha_oficio, oficio_servicio='', of
     e = _entrega(datos, id_entrega)
     if resultado not in ESTADOS_CUMPLIDO[:2]: raise ErrorControlGlosas('Resultado no válido.')
     if fecha_oficio is None: raise ErrorControlGlosas('Falta la fecha del oficio.')
-    estado = resultado
-    if e['vence'] and fecha_oficio > e['vence']: estado = 'Cumplido fuera de plazo'
+    obs = 'Con observación' if 'con observación' in resultado else 'Sin observación'
+    estado = estado_de(dict(e, fecha_oficio=fecha_oficio, resultado=obs), datetime.date.today())
     base = ruta_repositorio(datos)
     if e['responsable'] == 'SUBSE':
         copia = _respaldar_libro(datos['ruta'])
-        wb, _ = _actualizar_fila(datos['ruta'], id_entrega, {12: estado, 13: 'Correo SUBSE',
+        wb, _ = _actualizar_fila(datos['ruta'], id_entrega, {29: obs, 13: 'Correo SUBSE',
                                                              14: datetime.datetime.combine(fecha_oficio, datetime.time())})
         _guardar_libro(wb, datos['ruta'])
         return {'estado': estado, 'respaldo': copia, 'carpeta': None, 'archivos': []}
@@ -328,7 +360,7 @@ def registrar(datos, id_entrega, resultado, fecha_oficio, oficio_servicio='', of
         destinos.append((a, os.path.join(carpeta, f'ORD {_limpio(numero)} - {servicio_carpeta} - {idg} - Anexo {n}'
                                                    f'{os.path.splitext(a)[1].lower()}')))
     _revisar_conflictos([d for _, d in destinos], sobrescribir)
-    cambios = {12: estado, 13: None if ministerial else numero,
+    cambios = {29: obs, 13: None if ministerial else numero,
                14: datetime.datetime.combine(fecha_oficio, datetime.time())}
     if ministerial: cambios[24] = numero
     copia = _respaldar_libro(datos['ruta'])
@@ -358,7 +390,7 @@ def registrar_insumo(datos, id_entrega, servicio, fecha, archivo=None, sobrescri
         os.makedirs(os.path.dirname(destino), exist_ok=True)
         shutil.copy2(archivo, destino)
     wb, _ = _actualizar_fila(datos['ruta'], id_entrega,
-                             {18 + SERVICIOS_INSUMO.index(servicio): f'Recibido {fecha:%d-%m-%Y}'})
+                             {18 + SERVICIOS_INSUMO.index(servicio): datetime.datetime.combine(fecha, datetime.time())})
     _guardar_libro(wb, datos['ruta'])
     return {'respaldo': copia, 'archivo': destino}
 
@@ -366,3 +398,53 @@ def registrar_insumo(datos, id_entrega, servicio, fecha, archivo=None, sobrescri
 def marcar_insumo(datos, id_entrega, servicio):
     """Marca el insumo como recibido hoy, sin archivo (doble clic en el visor)."""
     return registrar_insumo(datos, id_entrega, servicio, datetime.date.today())
+
+
+def guardar_corte(datos, hoy=None):
+    """Guarda una foto del estado de todas las entregas en HISTORIAL y un resumen en CORTES (valores fijos)."""
+    import openpyxl
+    hoy = hoy or datetime.date.today()
+    try:
+        wb = openpyxl.load_workbook(datos['ruta'])
+    except PermissionError:
+        raise ErrorControlGlosas('El libro está abierto en Excel. Ciérrelo y vuelva a intentar.')
+    if 'HISTORIAL' not in wb.sheetnames or 'CORTES' not in wb.sheetnames:
+        raise ErrorControlGlosas('El libro no tiene las hojas HISTORIAL y CORTES.\n\n'
+                                 'Pulse "Actualizar estructura del libro".')
+    ws_h, ws_c = wb['HISTORIAL'], wb['CORTES']
+    if any(isinstance(c.value, datetime.datetime) and c.value.date() == hoy for c in ws_c['A'][5:]):
+        raise ErrorControlGlosas(f'Ya hay un corte guardado con fecha {hoy:%d-%m-%Y}.\n\n'
+                                 'Para reemplazarlo, borre sus filas en CORTES y en HISTORIAL.')
+    filas = []
+    for e in datos['entregas']:
+        est = estado_de(e, hoy)
+        dias = ''
+        if e['vence'] and e['fecha_oficio']:
+            dias = (e['fecha_oficio'] - e['vence']).days if e['fecha_oficio'] > e['vence'] else ''
+        elif e['vence'] and e['vence'] < hoy:
+            dias = (hoy - e['vence']).days
+        filas.append((e, est, dias))
+    copia = _respaldar_libro(datos['ruta'])
+    f0 = ws_h.max_row + 1
+    fecha_dt = datetime.datetime.combine(hoy, datetime.time())
+    for i, (e, est, dias) in enumerate(filas):
+        valores = [fecha_dt, e['id'], e['responsable'], e['servicio'], e['id_glosa'], e['periodo'],
+                   datetime.datetime.combine(e['vence'], datetime.time()) if e['vence'] else None,
+                   est, dias if dias != '' else None, e['resultado'] or None]
+        for j, v in enumerate(valores, 1):
+            c = ws_h.cell(row=f0 + i, column=j, value=v)
+            if isinstance(v, datetime.datetime): c.number_format = 'dd-mm-yyyy'
+    aplicables = [x for x in filas if x[1] != 'No aplica (evento no ocurrido)']
+    cumplidas = sum(1 for _, est, _ in filas if est.startswith('Cumplido'))
+    vencidas = sum(1 for _, est, _ in filas if est == 'Vencido sin cumplir')
+    pendientes = sum(1 for _, est, _ in filas if est in ('Pendiente', 'Sin fecha'))
+    pct = round(cumplidas / len(aplicables), 4) if aplicables else None
+    fc = ws_c.max_row + 1
+    for j, v in enumerate([fecha_dt, len(aplicables), cumplidas, pendientes, vencidas, pct,
+                           datetime.datetime.now().replace(microsecond=0)], 1):
+        c = ws_c.cell(row=fc, column=j, value=v)
+        if j in (1, 7): c.number_format = 'dd-mm-yyyy hh:mm' if j == 7 else 'dd-mm-yyyy'
+        if j == 6: c.number_format = '0.0%'
+    _guardar_libro(wb, datos['ruta'])
+    return {'respaldo': copia, 'fecha': hoy, 'entregas': len(aplicables), 'cumplidas': cumplidas,
+            'pendientes': pendientes, 'vencidas': vencidas, 'pct': pct}

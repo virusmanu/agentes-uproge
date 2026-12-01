@@ -1,8 +1,8 @@
-AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 2.6b
+AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 2.7
 ========================================
 Al abrir aparece la ventana de bienvenida; el botón "Informe de Ejecución Presupuestaria" abre este agente.
 
-CONTROL Y SEGUIMIENTO GLOSAS (versión 2.6b)
+CONTROL Y SEGUIMIENTO GLOSAS (versión 2.7)
   - Botón "Control y Seguimiento Glosas" en la bienvenida. La primera vez, pulse "Configurar libro…" y elija el
     archivo "Sistema Control Glosas MINAGRI 2027.xlsx" de la carpeta compartida de UPROGE. Con "Configurar
     repositorio…" elija la carpeta donde se guardan los archivos.
@@ -18,6 +18,14 @@ CONTROL Y SEGUIMIENTO GLOSAS (versión 2.6b)
     reemplazarlo.
   - Antes de cada cambio se guarda una copia del libro en la carpeta respaldos. El libro debe estar cerrado en
     Excel para poder guardar.
+  - El Estado de cada entrega se calcula solo: se registra el N° y la fecha del oficio y el Resultado
+    (Sin / Con observación); si el oficio llega después del vencimiento queda "Cumplido fuera de plazo".
+  - Los insumos de los servicios quedan con la fecha de recepción del correo, no como texto.
+  - "Actualizar estructura del libro": lleva un libro de la versión anterior a la versión 2 (agrega AC, las
+    hojas BD_GLOSAS, INFORME, HISTORIAL y CORTES) sin borrar datos. Guarda antes una copia de respaldo.
+  - "Guardar corte mensual": guarda una foto del estado de todas las entregas en HISTORIAL y un resumen en
+    CORTES, para ver la evolución mes a mes. No se puede guardar dos veces el mismo día.
+  - Para Power BI, conecte la hoja BD_GLOSAS (una fila por entrega, encabezados en la fila 5).
 
 Genera "MINAGRI Consolidado a <Mes> <Año> - AGENTE.xlsx" (Base Consolidada, Base Glosas, borrador de
 Ideas Fuerza, Análisis mensual, Control y Validación) a partir de los 12 informes del mes y las 6

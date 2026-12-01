@@ -1,5 +1,42 @@
 [
  {
+  "version": "2.7",
+  "fecha": "01-12-2026",
+  "tipo": "Menor",
+  "criticidad": "Media",
+  "resumen": "Control de Glosas: estado calculado, insumos con fecha, hojas de informe (INFORME, BD_GLOSAS) y cortes mensuales; el libro se actualiza con un botón, sin borrar datos.",
+  "cambios": [
+   {
+    "criticidad": "Crítica",
+    "texto": "Control de Glosas: la columna Estado ya no se digita. Se calcula con el N° y la fecha del oficio, el vencimiento y el Resultado de la revisión (nueva columna AC: Sin / Con observación), así que no hay estados mal escritos que descuadren los conteos"
+   },
+   {
+    "criticidad": "Media",
+    "texto": "Insumos de servicios: al recibirse se guarda la fecha del correo como fecha real (antes era texto). Pendiente, Recibido y No aplica quedan normalizados"
+   },
+   {
+    "criticidad": "Media",
+    "texto": "Libro de glosas: nueva hoja BD_GLOSAS, una fila por entrega y con encabezados en la fila 5, lista para conectar Power BI"
+   },
+   {
+    "criticidad": "Media",
+    "texto": "Libro de glosas: nueva hoja INFORME con selector de período: cumplimiento por responsable, insumos por servicio, por tipo de gestión y por período"
+   },
+   {
+    "criticidad": "Media",
+    "texto": "Control de Glosas: botón \"Guardar corte mensual\" que guarda una foto del estado de todas las entregas en las hojas HISTORIAL y CORTES, para ver la evolución mes a mes"
+   },
+   {
+    "criticidad": "Media",
+    "texto": "Control de Glosas: botón \"Actualizar estructura del libro\" que lleva un libro de la versión anterior a la nueva estructura sin borrar datos (antes guarda una copia de respaldo)"
+   },
+   {
+    "criticidad": "Baja",
+    "texto": "Los rangos de las fórmulas del libro llegan hasta la fila 2000 para admitir entregas nuevas"
+   }
+  ]
+ },
+ {
   "version": "2.6b",
   "fecha": "01-12-2026",
   "tipo": "Menor",

@@ -6,12 +6,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog, font as tkfont
 import control_glosas_datos as CG
+import control_glosas_libro as LIB
 
 AZUL = '#006fb3'; AZUL_OSC = '#0a132d'; AZUL_CLARO = '#a8b7c7'; ROJO = '#fe6565'; AMARILLO = '#f2c728'
 GRIS_FONDO = '#f8f9fa'; GRIS_BORDE = '#dee2e6'; GRIS_TEXTO = '#4a4a4a'; GRIS_SUAVE = '#6c757d'; BLANCO = '#ffffff'
 RAIZ_AGENTE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RECURSOS = os.path.join(RAIZ_AGENTE, 'recursos')
-VERSION_GLOSAS = '2.6b'
+VERSION_GLOSAS = '2.7'
 FMT = '%d-%m-%Y'
 
 
@@ -126,8 +127,49 @@ class ControlGlosas(tk.Tk):
         self.lbl_pie = tk.Label(pie, text='', font=self.f['chica'], bg=GRIS_FONDO, fg=GRIS_SUAVE)
         self.lbl_pie.pack(side='left')
         ttk.Button(pie, text='Actualizar', style='Secundario.TButton', command=self.recargar).pack(side='right')
+        ttk.Button(pie, text='Guardar corte mensual', style='Secundario.TButton', command=self.guardar_corte_mensual).pack(side='right', padx=(0, 8))
+        ttk.Button(pie, text='Actualizar estructura del libro', style='Secundario.TButton', command=self.actualizar_estructura).pack(side='right', padx=(0, 8))
         ttk.Button(pie, text='Configurar libro…', style='Secundario.TButton', command=self.configurar_libro).pack(side='right', padx=(0, 8))
         ttk.Button(pie, text='Configurar repositorio…', style='Secundario.TButton', command=self.configurar_repositorio).pack(side='right', padx=(0, 8))
+
+    def actualizar_estructura(self):
+        ruta = CG.ruta_libro()
+        if not ruta or not os.path.exists(ruta):
+            messagebox.showinfo('Libro no configurado', 'Primero use "Configurar libro…".', parent=self); return
+        if not messagebox.askyesno('Actualizar estructura del libro',
+                                   'Se guardará una copia de seguridad del libro en la carpeta respaldos y luego se '
+                                   'actualizará su estructura a la versión 2. No se borra ningún dato.\n\n¿Continuar?', parent=self):
+            return
+        try:
+            r = LIB.actualizar_libro(ruta)
+        except Exception as e:
+            messagebox.showerror('No se pudo actualizar', str(e) if isinstance(e, CG.ErrorControlGlosas) else f'{type(e).__name__}: {e}', parent=self)
+            return
+        if r is None:
+            messagebox.showinfo('Libro al día', 'El libro ya tiene la estructura de la versión 2.', parent=self)
+        else:
+            messagebox.showinfo('Libro actualizado',
+                                f'Estructura actualizada a la versión 2.\n\nEstados convertidos: {r["estados"]}\n'
+                                f'Notas de estado anterior: {r["notas"]}\nFechas de insumos convertidas: {r["insumos"]}\n\n'
+                                f'Copia de seguridad: {os.path.basename(r["respaldo"])}', parent=self)
+        self.recargar()
+
+    def guardar_corte_mensual(self):
+        if not self.datos:
+            messagebox.showinfo('Libro no disponible', 'Configure y actualice el libro antes de guardar un corte.', parent=self); return
+        hoy = datetime.date.today()
+        if not messagebox.askyesno('Guardar corte', f'Se guardará una foto del estado de todas las entregas al {hoy:%d-%m-%Y}.\n\n¿Continuar?', parent=self):
+            return
+        try:
+            r = CG.guardar_corte(self.datos)
+        except Exception as e:
+            messagebox.showerror('No se pudo guardar el corte', str(e) if isinstance(e, CG.ErrorControlGlosas) else f'{type(e).__name__}: {e}', parent=self)
+            return
+        pct = f'{r["pct"]:.1%}' if r['pct'] is not None else '-'
+        messagebox.showinfo('Corte guardado',
+                            f'Corte al {r["fecha"]:%d-%m-%Y}: {r["entregas"]} entregas aplicables, {r["cumplidas"]} cumplidas '
+                            f'({pct}), {r["pendientes"]} pendientes y {r["vencidas"]} vencidas sin cumplir.\n\n'
+                            'Quedó en las hojas HISTORIAL y CORTES del libro.', parent=self)
 
     def configurar_repositorio(self):
         actual = CG.ruta_repositorio(self.datos) if self.datos else ''
@@ -149,8 +191,11 @@ class ControlGlosas(tk.Tk):
         r = os.path.normpath(r)
         try:
             CG.cargar(r)
+        except CG.ErrorControlGlosas as e:
+            if 'versión anterior' not in str(e):   # un libro de versión 1 se acepta: el botón de estructura lo actualiza
+                messagebox.showerror('Libro no válido', str(e), parent=self); return
         except Exception as e:
-            messagebox.showerror('Libro no válido', str(e) if isinstance(e, CG.ErrorControlGlosas) else f'{type(e).__name__}: {e}', parent=self)
+            messagebox.showerror('Libro no válido', f'{type(e).__name__}: {e}', parent=self)
             return
         try:
             CG.guardar_ruta(r)

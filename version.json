@@ -1,8 +1,15 @@
 {
   "programa": "Agentes de Apoyo a la Gestión – UPROGE",
-  "version": "2.6b",
+  "version": "2.7",
   "fecha": "01-12-2026",
   "cambios": [
+    "[Crítica] Control de Glosas: la columna Estado ya no se digita. Se calcula con el N° y la fecha del oficio, el vencimiento y el Resultado de la revisión (nueva columna AC: Sin / Con observación), así que no hay estados mal escritos que descuadren los conteos",
+    "[Media] Insumos de servicios: al recibirse se guarda la fecha del correo como fecha real (antes era texto). Pendiente, Recibido y No aplica quedan normalizados",
+    "[Media] Libro de glosas: nueva hoja BD_GLOSAS, una fila por entrega y con encabezados en la fila 5, lista para conectar Power BI",
+    "[Media] Libro de glosas: nueva hoja INFORME con selector de período: cumplimiento por responsable, insumos por servicio, por tipo de gestión y por período",
+    "[Media] Control de Glosas: botón \"Guardar corte mensual\" que guarda una foto del estado de todas las entregas en las hojas HISTORIAL y CORTES, para ver la evolución mes a mes",
+    "[Media] Control de Glosas: botón \"Actualizar estructura del libro\" que lleva un libro de la versión anterior a la nueva estructura sin borrar datos (antes guarda una copia de respaldo)",
+    "[Baja] Los rangos de las fórmulas del libro llegan hasta la fila 2000 para admitir entregas nuevas",
     "[Baja] Corregido el historial de versiones: no mostraba su contenido al abrirlo desde la bienvenida",
     "[Baja] Quitados de la ventana del Informe de Ejecución los botones \"Actualizaciones\" e \"Historial de versiones\"; ahora están en la bienvenida, en tamaño pequeño, con el botón \"Actualizar\"",
     "[Crítica] Control y Seguimiento Glosas: el cumplimiento se registra por glosa y guarda los archivos en el Repositorio (Periodo / Servicio / Glosa): oficio conductor en PDF con el nombre \"ORD N - Servicio - Glosa\" y anexos",
