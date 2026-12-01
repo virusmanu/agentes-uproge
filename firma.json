@@ -5,7 +5,7 @@
     "LEEME.txt": "a10ae1ac25653bf5a34173515c0514b88310ed591c20d9d7fc8bd99ee2d1d68f",
     "3_ABRIR_AGENTE_VENTANA.bat": "f56cf3f07a428ac1b96daad8438c46eb902f26b244b83b207e3ef72010ebe5e6",
     "1_INSTALAR.bat": "1e1511bacfa68a0f997672d6ee8263ad47ea3417e0aa2a3076c9cddd46038d75",
-    "version.json": "5f84194ff40e6514dc928964f5b1a671e7429c559ec199e4078447fb88504dfa",
+    "version.json": "7500880f6f85b931af05faf9d77b6b25daec81717d9039552b7c23d4bbd2e411",
     "2_EJECUTAR_AGENTE.bat": "1f89b64e2188a0c319f854505bc98e0eebd72cb90dac6157afa47f3b3c65f7f4",
     "4_CREAR_ACCESO_DIRECTO_EN_ESCRITORIO.bat": "eb57a5b9faf526bf692880b89de98bdf9bb9531b580cf0a6f058e8725ca35324",
     "5_ACTUALIZAR_AGENTE.bat": "3af94e2a66a6ed5e3deca526acbbf331c37e6bd113f56754cfa812b570932d05",
@@ -24,9 +24,9 @@
     "programa/mensualizado.py": "89997189bb9964996814f21c05384e7a014bec3edd4356e291234ec964675cf2",
     "programa/gui_ejecucion.py": "1adce890747ff4ece4205721730ed97f0d15b52bf07263581c7040fe1550c5a3",
     "programa/firma.py": "5256313c93a3564f7266666411829ddb627c447e9ac42343652bd104b83055f6",
-    "programa/historial.json": "210e43f2db3ff72a909caadb0fb38153ca8b2dd345907feebdb851842e4746ea",
+    "programa/historial.json": "ce6d9e5b6897f72c5b8c91227c83eb1af7961c803ff692ce23b6e0b780fe928e",
     "programa/control_glosas_libro.py": "a1e7751d028a67a707656e7b9c46b78aa6f4d6d091f97358da68b43381e4c954",
-    "programa/control_glosas_html.py": "cf5afd95f0077b5ced0056f0a30b7014fa039616ae575d6d49c6c6e70ff78874",
+    "programa/control_glosas_html.py": "57b6dfb783a80e0832140b5c45e9304c04329751b5073c13656f35bb88d454c6",
     "programa/actualizar.py": "8cc0744a6f637fd4cba54c149014995fa96af6a3818a5905b2558a7461d27aee",
     "programa/revision.py": "6a507c041dded2648075353692ddca18e403f43119a96d2ec1cbcb8a2cce6128",
     "programa/precision.py": "96c40d56f1924956ac45fd503d6e95437c11220a903ad9f19547413d9d229c5c",
@@ -117,5 +117,5 @@
     "programa/_vendor/leaflet/LICENSE.txt": "53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb",
     "programa/_vendor/leaflet/leaflet.css": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6"
   },
-  "firma": "4473739844c69953a1c13a593806d6fbd4c56d4c8da2cea0e21d218946cf396678afd6d5396e70501c65c358af548802e570af455253e337b8441af54503a20b"
+  "firma": "2f6a12d3822c127141c7bd92ba779e0a88aab6556afc5f7df8d6607fbb87c8ea2ab9aa18423cf8cf2a3aa347ed0ba0f47d27cf57644ce6e98365710c390be309"
 }

@@ -196,6 +196,17 @@ function filtrar(ignorar) {
     (ignorar === 'periodo' || S.periodo === 'Todos' || e.periodo === S.periodo));
 }
 
+// Programas que tienen entregas del servicio elegido (o de todos, si no hay servicio elegido).
+function programasDe(servicio) {
+  const set = new Set(D.entregas.filter(e => servicio === 'Todos' || e.servicio === servicio).map(e => e.programa));
+  return [...set].sort();
+}
+
+function llenarProgramas() {
+  llenarSelect('f-programa', programasDe(S.servicio), S.programa, 'Todos los programas');
+  S.programa = $('f-programa').value;
+}
+
 function llenarSelect(id, valores, actual, etiquetaTodos) {
   const sel = $(id); sel.replaceChildren();
   sel.append(h('option', { value: 'Todos', txt: etiquetaTodos }));
@@ -249,8 +260,9 @@ function pintarTablas() {
   $('tabla-tipo').replaceChildren(tablaComparativa('Tipo de reporte', tipos, 'tipo', 'tipo'));
   $('t-servicio').textContent = '2. Avance por servicio (capítulo)';
   $('tabla-servicio').replaceChildren(tablaComparativa('Servicio', D.servicios.map(s => ({ valor: s, texto: s })), 'servicio', 'servicio'));
-  $('t-programa').textContent = '3. Avance por programa';
-  $('tabla-programa').replaceChildren(tablaComparativa('Programa', D.programas.map(p => ({ valor: p, texto: p })), 'programa', 'programa'));
+  const sufijo = S.servicio === 'Todos' ? '' : ` de ${S.servicio}`;
+  $('t-programa').textContent = '3. Avance por programa' + sufijo;
+  $('tabla-programa').replaceChildren(tablaComparativa('Programa', programasDe(S.servicio).map(p => ({ valor: p, texto: p })), 'programa', 'programa'));
   $('t-periodo').textContent = '4. Avance por período de entrega';
   $('tabla-periodo').replaceChildren(tablaComparativa('Período', D.periodos.map(p => ({ valor: p, texto: p })), 'periodo', 'periodo'));
   const aviso = h('p', { cls: 'aviso-tipo', txt: 'El articulado 2027 aún no está cargado en el libro: la fila de articulado aparecerá con cifras cuando se incorpore.' });
@@ -298,11 +310,11 @@ function iniciar() {
   llenarSelect('f-periodo', D.periodos, S.periodo, 'Todos los períodos');
   llenarSelect('f-tipo', D.tipos, S.tipo, 'Todos los tipos');
   llenarSelect('f-servicio', D.servicios, S.servicio, 'Todos los servicios');
-  llenarSelect('f-programa', D.programas, S.programa, 'Todos los programas');
+  llenarProgramas();
   $('f-corte').value = S.corte;
   $('f-periodo').onchange = e => { S.periodo = e.target.value; pintarTodo(); };
   $('f-tipo').onchange = e => { S.tipo = e.target.value; pintarTodo(); };
-  $('f-servicio').onchange = e => { S.servicio = e.target.value; pintarTodo(); };
+  $('f-servicio').onchange = e => { S.servicio = e.target.value; llenarProgramas(); pintarTodo(); };
   $('f-programa').onchange = e => { S.programa = e.target.value; pintarTodo(); };
   $('f-corte').onchange = e => { if (e.target.value) { S.corte = e.target.value; pintarTodo(); } };
   $('b-hoy').onclick = () => { S.corte = D.hoy; $('f-corte').value = D.hoy; pintarTodo(); };

@@ -45,6 +45,10 @@
    {
     "criticidad": "Baja",
     "texto": "Corregido: aplicar la estructura del libro dos veces duplicaba la hoja BD_GLOSAS; ahora es idempotente"
+   },
+   {
+    "criticidad": "Media",
+    "texto": "Reporte HTML: al elegir un servicio, el selector de programas y la tabla por programa muestran solo los programas de ese servicio"
    }
   ]
  },

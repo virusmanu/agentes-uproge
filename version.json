@@ -12,7 +12,8 @@
     "[Alta] Reporte de cumplimiento (HTML): avance por tipo de reporte (articulado pendiente, glosa ministerial, glosa institucional, externo), servicio, programa y período, con fecha de corte que se compara con las fechas de oficio. Se abre en el navegador y funciona sin internet",
     "[Media] INFORME por tipo de reporte, servicio y programa, además de responsable y período; BD_GLOSAS con programa y última modificación para Power BI",
     "[Baja] Botones de la ventana en dos filas para que quepan en pantallas con escalado alto",
-    "[Baja] Corregido: aplicar la estructura del libro dos veces duplicaba la hoja BD_GLOSAS; ahora es idempotente"
+    "[Baja] Corregido: aplicar la estructura del libro dos veces duplicaba la hoja BD_GLOSAS; ahora es idempotente",
+    "[Media] Reporte HTML: al elegir un servicio, el selector de programas y la tabla por programa muestran solo los programas de ese servicio"
   ],
   "actualiza_catalogo": false,
   "resumen": "Control de glosas: cuadratura y controles de integridad, cumplimiento a tiempo y fuera de plazo, trazabilidad por fila, cortes con huella, alertas y reporte HTML con fecha de corte."
