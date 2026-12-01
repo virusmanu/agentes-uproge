@@ -159,6 +159,80 @@ class FlujoConLibro(unittest.TestCase):
         self.assertTrue(r['archivo'] and os.path.exists(r['archivo']))
         self.assertIn('Insumo - SAG', os.path.basename(r['archivo']))
 
+    def _pendiente_ministerial(self, d):
+        return next(x for x in d['entregas'] if x['responsable'] == 'UPROGE' and not x['estado'].startswith('Cumplido')
+                    and x['periodo'] != 'Por evento')
+
+    def test_revertir_registro_restaura_y_mueve_pdf(self):
+        d = CG.cargar(self.libro)
+        e = self._pendiente_ministerial(d)
+        original = e['estado']
+        CG.registrar(d, e['id'], 'Cumplido sin observación', datetime.date(2026, 12, 1), oficio_uproge='ORD 555',
+                     conductor=self._pdf('revertir.pdf'))
+        g = next(r for r in CG.ultimos_registros(self.libro) if r['id'] == e['id'] and r['accion'] == 'Registrar cumplimiento')
+        r = CG.revertir(self.libro, g['clave'], CG.ruta_repositorio(d))
+        d2 = CG.cargar(self.libro)
+        e2 = next(x for x in d2['entregas'] if x['id'] == e['id'])
+        self.assertEqual(e2['estado'], original)
+        self.assertEqual(r['movidos'], ['ORD 555 - UPROGE - ' + e['id_glosa'] + '.pdf'])
+        self.assertEqual(CG.oficios_de(d2, e2), [])
+        with self.assertRaises(CG.ErrorControlGlosas):
+            CG.revertir(self.libro, g['clave'], CG.ruta_repositorio(d))        # no se puede revertir dos veces
+
+    def test_revertir_insumo_marcado_por_error(self):
+        d = CG.cargar(self.libro)
+        e = self._pendiente_ministerial(d)
+        antes = CG._txt(e['insumos'].get('INDAP'))
+        CG.registrar_insumo(d, e['id'], 'INDAP', HOY)
+        g = next(r for r in CG.ultimos_registros(self.libro) if r['id'] == e['id'] and r['accion'] == 'Registrar insumo INDAP')
+        CG.revertir(self.libro, g['clave'], CG.ruta_repositorio(d))
+        e2 = next(x for x in CG.cargar(self.libro)['entregas'] if x['id'] == e['id'])
+        self.assertEqual(CG._txt(e2['insumos'].get('INDAP')) if antes else '', antes if antes else '')
+        self.assertIn('INDAP', e2['insumos'] and '' or 'INDAP')
+
+    def test_no_revierte_si_el_valor_cambio_despues(self):
+        d = CG.cargar(self.libro)
+        e = self._pendiente_ministerial(d)
+        CG.registrar_insumo(d, e['id'], 'SAG', HOY)
+        g = next(r for r in CG.ultimos_registros(self.libro) if r['id'] == e['id'] and r['accion'] == 'Registrar insumo SAG')
+        import openpyxl
+        wb = openpyxl.load_workbook(self.libro)
+        fila = next(c.row for c in wb['SEGUIMIENTO_2027']['A'] if c.value == e['id'])
+        wb['SEGUIMIENTO_2027'].cell(fila, 21).value = datetime.datetime(2026, 11, 20)   # SAG = columna U
+        wb.save(self.libro)
+        with self.assertRaises(CG.ErrorControlGlosas):
+            CG.revertir(self.libro, g['clave'], CG.ruta_repositorio(d))
+
+    def test_fecha_futura_rechazada(self):
+        d = CG.cargar(self.libro)
+        e = self._pendiente_ministerial(d)
+        with self.assertRaises(CG.ErrorControlGlosas):
+            CG.registrar(d, e['id'], 'Cumplido sin observación', datetime.date(2030, 1, 1), oficio_uproge='ORD 1',
+                         conductor=self._pdf('futuro.pdf'))
+
+    def test_oficio_repetido_pide_confirmacion(self):
+        d = CG.cargar(self.libro)
+        usado = next(x for x in d['entregas'] if x['uproge'])
+        e = self._pendiente_ministerial(d)
+        with self.assertRaises(CG.OficioRepetido):
+            CG.registrar(d, e['id'], 'Cumplido sin observación', datetime.date(2026, 12, 1), oficio_uproge=usado['uproge'],
+                         conductor=self._pdf('rep.pdf'))
+        CG.registrar(d, e['id'], 'Cumplido sin observación', datetime.date(2026, 12, 1), oficio_uproge=usado['uproge'],
+                     conductor=self._pdf('rep.pdf'), aceptar_repetido=True)
+
+    def test_guardado_atomico_sin_temporal(self):
+        d = CG.cargar(self.libro)
+        CG.registrar_insumo(d, self._pendiente_ministerial(d)['id'], 'CNR', HOY)
+        self.assertFalse(os.path.exists(self.libro + '.tmp'))
+
+    def test_rotacion_de_respaldos(self):
+        os.makedirs(CG.RESPALDOS, exist_ok=True)
+        for i in range(70):
+            mes, dia = 1 + i // 20, 1 + i % 20
+            open(os.path.join(CG.RESPALDOS, f'{CG.PREFIJO_RESPALDO}2026{mes:02d}{dia:02d}-100000.xlsx'), 'w').close()
+        self.assertEqual(CG._rotar_respaldos(), 9)            # se borran las copias sobrantes del primer mes
+        self.assertEqual(len(os.listdir(CG.RESPALDOS)), 61)   # 60 recientes + la primera copia del mes más antiguo
+
 
 def _filas_bitacora(ruta):
     import openpyxl

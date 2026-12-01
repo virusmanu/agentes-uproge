@@ -9,6 +9,14 @@ VENTANAS Y PANTALLA (versión 2.7b)
   - El formulario de Ingreso de cumplimiento de Glosas tiene barra de desplazamiento; con la rueda del mouse
     se baja por el formulario.
 
+CONTROL DE GLOSAS: VERSIÓN 2.9.1 (REVERTIR, VALIDACIONES Y RESPALDOS)
+  - Configuración > Revertir un registro: deshace un registro hecho por el agente (por ejemplo, un insumo marcado por error).
+    Solo funciona si el valor actual sigue siendo el que dejó ese registro. Los PDF se mueven a "_revertidos" (no se borran).
+  - No se aceptan fechas de oficio o de correo posteriores a hoy.
+  - Si el N° de oficio ya está en otra entrega, el programa pregunta. Confirme solo si es el mismo oficio para varias glosas.
+  - Los cambios se guardan en un archivo temporal y luego reemplazan al libro: un corte no deja el libro dañado.
+  - Respaldos: se conservan los últimos 60 y el primero de cada mes de los anteriores.
+
 CONTROL DE GLOSAS: VERSIÓN 2.9 (BITÁCORA, PROTECCIÓN Y CIERRE MENSUAL)
   - Pantalla principal: tarjetas que llevan a cada pestaña; "Qué hacer hoy" reúne vencidas, pendientes de 15 días e insumos por pedir.
     Doble clic en una fila de "Registrar" abre el Ingreso con la entrega ya seleccionada.

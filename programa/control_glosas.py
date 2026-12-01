@@ -168,6 +168,7 @@ class ControlGlosas(tk.Tk):
         menu.add_command(label='Actualizar', command=self.recargar)
         menu.add_command(label='Configurar repositorio…', command=self.configurar_repositorio)
         menu.add_command(label='Configurar libro…', command=self.configurar_libro)
+        menu.add_command(label='Revertir un registro…', command=self.revertir_registro)
         menu.add_separator()
         menu.add_command(label='Actualizar estructura del libro', command=self.actualizar_estructura)
         cfg = ttk.Button(fila2, text='Configuración ▾', style='Secundario.TButton')
@@ -317,6 +318,54 @@ class ControlGlosas(tk.Tk):
         ttk.Button(botones, text='Generar reporte HTML', style='Secundario.TButton', command=self.generar_reporte).pack(side='left', padx=(8, 0))
         ttk.Button(botones, text='Cerrar', style='Secundario.TButton', command=top.destroy).pack(side='right')
         revisar()
+
+    def revertir_registro(self):
+        """Deshace un registro hecho por el agente (por ejemplo, un insumo marcado por error). Usa la bitácora."""
+        ruta = CG.ruta_libro()
+        if not self.datos or not ruta:
+            messagebox.showinfo('Libro no disponible', 'Configure y actualice el libro antes de revertir.', parent=self); return
+        try:
+            regs = CG.ultimos_registros(ruta)
+        except Exception as e:
+            messagebox.showerror('No se pudo leer la bitácora', f'{type(e).__name__}: {e}', parent=self); return
+        if not regs:
+            messagebox.showinfo('Nada que revertir', 'La bitácora no tiene registros del agente (solo existe desde la versión 2.9).', parent=self); return
+        top = tk.Toplevel(self); top.title('Revertir un registro'); top.configure(bg=BLANCO); top.transient(self)
+        cuerpo = tk.Frame(top, bg=BLANCO, padx=22, pady=16); cuerpo.pack(fill='both', expand=True)
+        tk.Label(cuerpo, text='Revertir un registro', font=self.f['titulo'], bg=BLANCO, fg=AZUL_OSC).pack(anchor='w')
+        tk.Label(cuerpo, text='Se restauran los valores anteriores de ese registro. Los PDF que guardó se mueven a la carpeta _revertidos (no se borran).',
+                 font=self.f['sub'], bg=BLANCO, fg=GRIS_SUAVE, wraplength=760, justify='left').pack(anchor='w', pady=(4, 10))
+        lista = tk.Listbox(cuerpo, width=120, height=14, font=self.f['normal'], activestyle='none')
+        lista.pack(fill='both', expand=True)
+        claves = []
+        for g in regs:
+            marca = '  [ya revertido]' if g.get('revertido') else ''
+            lista.insert('end', f'{g["fecha"]:%d-%m-%Y} {g["hora"]} · {g["usuario"]} · {g["accion"]} · {g["id"]}{marca}')
+            claves.append(g['clave'])
+        if regs: lista.selection_set(0)
+        def revertir():
+            sel = lista.curselection()
+            if not sel: return
+            g = regs[sel[0]]
+            if g.get('revertido'):
+                messagebox.showinfo('Ya revertido', 'Ese registro ya fue revertido.', parent=top); return
+            if not messagebox.askyesno('Revertir registro', f'¿Revertir "{g["accion"]}" de la entrega {g["id"]}?\n\n'
+                                       'Se restauran los valores anteriores y queda anotado en la bitácora.', parent=top):
+                return
+            try:
+                r = CG.revertir(ruta, claves[sel[0]], CG.ruta_repositorio(self.datos))
+            except CG.ErrorControlGlosas as e:
+                messagebox.showerror('No se pudo revertir', str(e), parent=top); return
+            except Exception as e:
+                messagebox.showerror('No se pudo revertir', f'{type(e).__name__}: {e}', parent=top); return
+            aviso = (f'\n\nPDF movidos a _revertidos: {len(r["movidos"])}' if r['movidos'] else '')
+            aviso += f'\n\n{r["advertencia"]}' if r['advertencia'] else ''
+            top.destroy()
+            messagebox.showinfo('Registro revertido', f'Se restauraron {r["campos"]} campo(s).' + aviso, parent=self)
+            self.recargar()
+        botones = tk.Frame(cuerpo, bg=BLANCO); botones.pack(fill='x', pady=(12, 0))
+        ttk.Button(botones, text='Cerrar', style='Secundario.TButton', command=top.destroy).pack(side='right')
+        ttk.Button(botones, text='Revertir seleccionado', style='Primario.TButton', command=revertir).pack(side='right', padx=(8, 0))
 
     def recordatorio(self):
         """Borrador de recordatorio de insumos por servicio. Se revisa y se envía desde el correo (Outlook)."""
@@ -798,13 +847,17 @@ class IngresoGlosa(tk.Toplevel):
             raise CG.ErrorControlGlosas('Escriba la fecha como dd-mm-aaaa.')
 
     def _llamar(self, funcion, **kw):
-        """Llama a la función de datos; si el archivo ya existe, pregunta y vuelve a intentar."""
-        try:
-            return funcion(**kw)
-        except CG.ArchivoExiste as ex:
-            if not messagebox.askyesno('Archivo existente', str(ex), parent=self): return None
-            kw['sobrescribir'] = True
-            return funcion(**kw)
+        """Llama a la función de datos. Si el archivo ya existe o el N° de oficio está en otra entrega, pregunta y reintenta."""
+        for _ in range(3):
+            try:
+                return funcion(**kw)
+            except CG.OficioRepetido as ex:
+                if not messagebox.askyesno('Oficio ya registrado', str(ex), parent=self): return None
+                kw['aceptar_repetido'] = True
+            except CG.ArchivoExiste as ex:
+                if not messagebox.askyesno('Archivo existente', str(ex), parent=self): return None
+                kw['sobrescribir'] = True
+        return None
 
     def registrar_insumo(self):
         if not self.entrega_sel: return

@@ -1,5 +1,42 @@
 [
   {
+    "version": "2.9.1",
+    "fecha": "01-12-2026",
+    "tipo": "Correctiva",
+    "criticidad": "Crítica",
+    "resumen": "Control de glosas 2.9.1: revertir registros, validación de fechas y N° repetidos, guardado atómico y rotación de respaldos.",
+    "cambios": [
+      {
+        "criticidad": "Crítica",
+        "texto": "Control de Glosas: 'Revertir un registro' (menú Configuración). Restaura los valores anteriores desde la bitácora solo si el valor actual sigue siendo el de ese registro; los PDF se mueven a '_revertidos', no se borran"
+      },
+      {
+        "criticidad": "Crítica",
+        "texto": "Control de Glosas: no se aceptan fechas de oficio o de correo posteriores a hoy"
+      },
+      {
+        "criticidad": "Alta",
+        "texto": "Control de Glosas: aviso si el N° de oficio ya está en otra entrega; se puede confirmar cuando es el mismo oficio para varias glosas"
+      },
+      {
+        "criticidad": "Alta",
+        "texto": "Control de Glosas: guardado atómico (temporal y reemplazo) para que un corte no deje el libro dañado"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Control de Glosas: rotación de respaldos: se conservan los últimos 60 y el primero de cada mes de los anteriores"
+      },
+      {
+        "criticidad": "Baja",
+        "texto": "Control de Glosas: los nombres de archivo no repiten 'ORD' cuando el N° de oficio ya lo trae"
+      },
+      {
+        "criticidad": "Baja",
+        "texto": "Control de Glosas: pruebas ampliadas (revertir, validaciones, rotación, guardado atómico): 17 pruebas"
+      }
+    ]
+  },
+  {
     "version": "2.9",
     "fecha": "01-12-2026",
     "tipo": "Mayor",

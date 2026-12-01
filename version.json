@@ -1,18 +1,16 @@
 {
   "programa": "Agentes de Apoyo a la Gestión – UPROGE",
-  "version": "2.9",
+  "version": "2.9.1",
   "fecha": "01-12-2026",
   "cambios": [
-    "[Crítica] Control de Glosas: BITACORA registra cada cambio del agente (fecha, hora, usuario, campo, valor anterior y nuevo). Solo agrega filas; no se borra",
-    "[Crítica] Control de Glosas: protección de hojas sin contraseña. En SEGUIMIENTO_2027 solo son editables las celdas de dato; las fórmulas quedan bloqueadas. INFORME, BD_GLOSAS, DETALLE_ALERTAS, HISTORIAL, CORTES y BITACORA también protegidas",
-    "[Crítica] Control de Glosas: pantalla principal rediseñada. Tarjetas que llevan a cada pestaña, 'Qué hacer hoy' con doble clic para registrar la entrega ya seleccionada, barra con último corte y último cambio, botones agrupados por cierre, reportes y configuración",
-    "[Alta] Control de Glosas: cierre mensual guiado (controles, verificación de cortes, guardar corte y reporte) en una sola ventana",
-    "[Alta] Control de Glosas: pestaña Cumplidas con el oficio guardado en el Repositorio; doble clic abre el PDF; marca FALTA cuando no hay oficio. Nuevo control 'cumplidas sin oficio guardado'",
-    "[Alta] Control de Glosas: pestaña Por responsable (semáforo) con responsable suplente; columna AH de SEGUIMIENTO_2027 para el suplente",
-    "[Media] Control de Glosas: recordatorio de insumos pendientes por servicio, como borrador que se abre en el correo predeterminado (Outlook) para revisar antes de enviar",
-    "[Media] Control de Glosas: columna auxiliar de alertas (AG) oculta; ninguna letra de la ventana queda bajo 10 pt",
-    "[Baja] Pruebas automáticas del control de glosas en la carpeta tests (python -m unittest discover -s tests)"
+    "[Crítica] Control de Glosas: 'Revertir un registro' (menú Configuración). Restaura los valores anteriores desde la bitácora solo si el valor actual sigue siendo el de ese registro; los PDF se mueven a '_revertidos', no se borran",
+    "[Crítica] Control de Glosas: no se aceptan fechas de oficio o de correo posteriores a hoy",
+    "[Alta] Control de Glosas: aviso si el N° de oficio ya está en otra entrega; se puede confirmar cuando es el mismo oficio para varias glosas",
+    "[Alta] Control de Glosas: guardado atómico (temporal y reemplazo) para que un corte no deje el libro dañado",
+    "[Media] Control de Glosas: rotación de respaldos: se conservan los últimos 60 y el primero de cada mes de los anteriores",
+    "[Baja] Control de Glosas: los nombres de archivo no repiten 'ORD' cuando el N° de oficio ya lo trae",
+    "[Baja] Control de Glosas: pruebas ampliadas (revertir, validaciones, rotación, guardado atómico): 17 pruebas"
   ],
   "actualiza_catalogo": false,
-  "resumen": "Control de glosas: bitácora de cambios, protección de fórmulas, pantalla rediseñada, cierre mensual guiado, oficios vinculados, semáforo por responsable, recordatorios y pruebas automáticas."
+  "resumen": "Control de glosas 2.9.1: revertir registros, validación de fechas y N° repetidos, guardado atómico y rotación de respaldos."
 }

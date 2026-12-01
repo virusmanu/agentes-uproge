@@ -15,7 +15,7 @@ Reglas:
 import os, re, shutil, datetime, configparser, contextlib, getpass, hashlib, json
 from openpyxl.styles import Font
 
-VERSION_AGENTE = '2.9'
+VERSION_AGENTE = '2.9.1'
 MOD_HDR, QUIEN_HDR = 'Última modificación', 'Modificado por'
 COL_MOD, COL_QUIEN = 30, 31                    # SEGUIMIENTO_2027, columnas AD y AE
 TIPOS_REPORTE = ['Articulado (pendiente de carga)', 'Glosa ministerial', 'Glosa institucional', 'Externo (Hacienda/DIPRES)']
@@ -56,6 +56,11 @@ UPROGE = 'UPROGE'
 
 class ArchivoExiste(ErrorControlGlosas):
     """Ya hay un archivo con ese nombre en el repositorio: la ventana pregunta si se reemplaza."""
+    pass
+
+
+class OficioRepetido(ErrorControlGlosas):
+    """El N° de oficio ya está en otra entrega: la ventana pregunta si es el mismo oficio para varias glosas."""
     pass
 
 
@@ -352,10 +357,33 @@ def _revisar_conflictos(destinos, sobrescribir):
                             + '\n\n¿Reemplazar?')
 
 
+PREFIJO_RESPALDO = 'Sistema Control Glosas antes '
+MAX_RESPALDOS = 60
+
+
+def _rotar_respaldos(maximo=MAX_RESPALDOS):
+    """Conserva los últimos 'maximo' respaldos y, de los más antiguos, el primero de cada mes.
+    Solo borra copias que genera el propio programa (nunca el libro ni los oficios del Repositorio)."""
+    if not os.path.isdir(RESPALDOS): return 0
+    archivos = sorted(f for f in os.listdir(RESPALDOS) if f.startswith(PREFIJO_RESPALDO) and f.endswith('.xlsx'))
+    if len(archivos) <= maximo: return 0
+    borrados, meses = 0, set()
+    for f in archivos[:-maximo]:
+        mes = f[len(PREFIJO_RESPALDO):][:6]
+        if mes not in meses:
+            meses.add(mes); continue
+        try:
+            os.remove(os.path.join(RESPALDOS, f)); borrados += 1
+        except OSError:
+            pass
+    return borrados
+
+
 def _respaldar_libro(ruta):
     os.makedirs(RESPALDOS, exist_ok=True)
-    copia = os.path.join(RESPALDOS, f'Sistema Control Glosas antes {datetime.datetime.now():%Y%m%d-%H%M%S}.xlsx')
+    copia = os.path.join(RESPALDOS, f'{PREFIJO_RESPALDO}{datetime.datetime.now():%Y%m%d-%H%M%S}.xlsx')
     shutil.copy2(ruta, copia)
+    _rotar_respaldos()
     return copia
 
 
@@ -382,15 +410,23 @@ def _actualizar_fila(ruta, id_entrega, cambios):
 
 
 def _guardar_libro(wb, ruta):
+    """Guardado atómico: se escribe un temporal y luego reemplaza al libro. Si se corta en medio, el libro original queda intacto."""
+    tmp = ruta + '.tmp'
     try:
         wb.calculation.fullCalcOnLoad = True
-        wb.save(ruta)
+        wb.save(tmp)
+        os.replace(tmp, ruta)
     except PermissionError:
         raise ErrorControlGlosas('El libro está abierto en Excel. Ciérrelo y vuelva a intentar.')
+    finally:
+        try:
+            if os.path.exists(tmp): os.remove(tmp)
+        except OSError:
+            pass
 
 
 def _registrar(datos, id_entrega, resultado, fecha_oficio, oficio_servicio='', oficio_uproge='',
-               servicio=None, conductor=None, anexos=(), sobrescribir=False):
+               servicio=None, conductor=None, anexos=(), sobrescribir=False, aceptar_repetido=False):
     """Registra el cumplimiento de una entrega y guarda sus archivos en el repositorio.
     - Institucional: N° y fecha del oficio del servicio; el oficio conductor (PDF) va en
       Repositorio/Periodo/Servicio/Glosa, con el nombre 'ORD N - Servicio - Glosa.pdf'.
@@ -400,6 +436,8 @@ def _registrar(datos, id_entrega, resultado, fecha_oficio, oficio_servicio='', o
     e = _entrega(datos, id_entrega)
     if resultado not in ESTADOS_CUMPLIDO[:2]: raise ErrorControlGlosas('Resultado no válido.')
     if fecha_oficio is None: raise ErrorControlGlosas('Falta la fecha del oficio.')
+    if fecha_oficio > datetime.date.today():
+        raise ErrorControlGlosas(f'La fecha del oficio ({fecha_oficio:%d-%m-%Y}) es posterior a hoy. Revise la fecha.')
     obs = 'Con observación' if 'con observación' in resultado else 'Sin observación'
     estado = estado_de(dict(e, fecha_oficio=fecha_oficio, resultado=obs), datetime.date.today())
     base = ruta_repositorio(datos)
@@ -422,15 +460,20 @@ def _registrar(datos, id_entrega, resultado, fecha_oficio, oficio_servicio='', o
         if servicio_carpeta not in servicios_que_reportan(e):
             raise ErrorControlGlosas('El servicio elegido no reporta esta entrega.')
     if not conductor: raise ErrorControlGlosas('Falta el oficio conductor (PDF).')
+    usados = [x['id'] for x in datos['entregas'] if x['id'] != id_entrega and numero in (x['oficio'], x['uproge'])]
+    if usados and not aceptar_repetido:
+        raise OficioRepetido(f'El N° de oficio {numero} ya está registrado en: {", ".join(usados[:8])}'
+                             + (' …' if len(usados) > 8 else '') + '.\n\nSi es el mismo oficio para otras glosas, puede guardarlo igual.')
     if not os.path.exists(conductor) or os.path.splitext(conductor)[1].lower() != '.pdf':
         raise ErrorControlGlosas('El oficio conductor debe ser un archivo PDF existente.')
     for a in anexos:
         if not os.path.exists(a): raise ErrorControlGlosas(f'No se encuentra el anexo {os.path.basename(a)}.')
     carpeta = carpeta_entrega(base, e, servicio_carpeta)
     idg = _limpio(e['id_glosa'])
-    destinos = [(conductor, os.path.join(carpeta, f'ORD {_limpio(numero)} - {servicio_carpeta} - {idg}.pdf'))]
+    ord_ = _limpio(numero) if numero.upper().startswith('ORD') else f'ORD {_limpio(numero)}'   # no repetir "ORD"
+    destinos = [(conductor, os.path.join(carpeta, f'{ord_} - {servicio_carpeta} - {idg}.pdf'))]
     for n, a in enumerate(anexos, 1):
-        destinos.append((a, os.path.join(carpeta, f'ORD {_limpio(numero)} - {servicio_carpeta} - {idg} - Anexo {n}'
+        destinos.append((a, os.path.join(carpeta, f'{ord_} - {servicio_carpeta} - {idg} - Anexo {n}'
                                                    f'{os.path.splitext(a)[1].lower()}')))
     _revisar_conflictos([d for _, d in destinos], sobrescribir)
     cambios = {29: obs, 13: None if ministerial else numero,
@@ -452,6 +495,8 @@ def _registrar_insumo(datos, id_entrega, servicio, fecha, archivo=None, sobrescr
     guarda el archivo en Repositorio/Periodo/Servicio/Glosa como 'Insumo - Servicio - Glosa - fecha'."""
     if servicio not in SERVICIOS_INSUMO: raise ErrorControlGlosas('Servicio no válido.')
     if fecha is None: raise ErrorControlGlosas('Falta la fecha del correo.')
+    if fecha > datetime.date.today():
+        raise ErrorControlGlosas(f'La fecha del correo ({fecha:%d-%m-%Y}) es posterior a hoy. Revise la fecha.')
     e = _entrega(datos, id_entrega)
     destino = None
     if archivo:
@@ -699,3 +744,109 @@ def estado_libro(ruta):
         for r in wb[BITACORA].iter_rows(min_row=6, values_only=True):
             if r[0] and r[2]: ultimo = {'fecha': _fecha(r[0]), 'hora': _txt(r[1]), 'usuario': _txt(r[2]), 'accion': _txt(r[3])}
     return {'marca': marca, 'corte': max(fechas) if fechas else None, 'ultimo': ultimo}
+
+
+# ---------------------------------------------------------------- revertir un registro (2.9.1)
+FECHAS_BITACORA = {'Fecha del oficio'} | {f'Insumo {s}' for s in SERVICIOS_INSUMO}
+_CAMPO_COL = {v: k for k, v in CAMPOS_BITACORA.items()}
+
+
+def _celda_desde_bitacora(campo, texto):
+    if texto in (None, ''): return None
+    if campo in FECHAS_BITACORA:
+        try:
+            return datetime.datetime.strptime(texto, '%d-%m-%Y')
+        except ValueError:
+            return texto                      # p. ej. 'Pendiente' o 'No aplica' en los insumos
+    return texto
+
+
+def _grupos_bitacora(ws):
+    """Agrupa las filas de la bitácora por registro (misma fecha, hora, usuario, acción y entrega)."""
+    grupos, orden = {}, []
+    for i, r in enumerate(ws.iter_rows(min_row=6, values_only=True), start=6):
+        if not r[0] or not r[3]: continue
+        fecha = _fecha(r[0])
+        clave = f'{fecha.isoformat()}|{r[1]}|{r[2]}|{r[3]}|{r[4] or ""}'
+        g = grupos.get(clave)
+        if g is None:
+            g = {'clave': clave, 'fecha': fecha, 'hora': _txt(r[1]), 'usuario': _txt(r[2]), 'accion': _txt(r[3]),
+                 'id': _txt(r[4]), 'nota': _txt(r[8]), 'campos': []}
+            grupos[clave] = g; orden.append(clave)
+        g['campos'].append((_txt(r[5]), r[6], r[7]))
+    return [grupos[k] for k in orden]
+
+
+def _nota_revierte(g):
+    return f'Revierte {g["fecha"]:%d-%m-%Y} {g["hora"]} {g["usuario"]}'
+
+
+def ultimos_registros(ruta, n=15):
+    """Últimos registros hechos por el agente que se pueden revertir (más recientes primero)."""
+    import openpyxl
+    wb = openpyxl.load_workbook(ruta)
+    if BITACORA not in wb.sheetnames: return []
+    grupos = _grupos_bitacora(wb[BITACORA])
+    revertidos = {g['nota'] for g in grupos if g['accion'].startswith('Revertir')}
+    utiles = [g for g in grupos if g['id'] and not g['accion'].startswith(('Revertir', 'Guardar corte'))]
+    for g in utiles:
+        g['revertido'] = _nota_revierte(g) in revertidos
+    return list(reversed(utiles))[:n]
+
+
+def revertir(ruta, clave, carpeta_repositorio):
+    """Restaura los valores anteriores de un registro de la bitácora. Solo si el valor actual sigue siendo el
+    que dejó ese registro. Los PDF guardados por ese registro se mueven a '_revertidos' (no se borran)."""
+    import openpyxl
+    with bloqueo_libro(ruta):
+        try:
+            wb = openpyxl.load_workbook(ruta)
+        except PermissionError:
+            raise ErrorControlGlosas('El libro está abierto en Excel. Ciérrelo y vuelva a intentar.')
+        if BITACORA not in wb.sheetnames: raise ErrorControlGlosas('El libro no tiene bitácora.')
+        grupos = _grupos_bitacora(wb[BITACORA])
+        g = next((x for x in grupos if x['clave'] == clave), None)
+        if g is None: raise ErrorControlGlosas('No se encontró el registro en la bitácora.')
+        if any(x['accion'].startswith('Revertir') and x['nota'] == _nota_revierte(g) for x in grupos):
+            raise ErrorControlGlosas('Ese registro ya fue revertido.')
+        posteriores = [x for x in grupos if x['id'] == g['id'] and x['fecha'] >= g['fecha'] and x is not g
+                       and not x['accion'].startswith('Revertir')]
+        ws = wb['SEGUIMIENTO_2027']
+        fila = next((c.row for c in ws['A'] if c.value == g['id']), None)
+        if fila is None: raise ErrorControlGlosas('La entrega del registro ya no está en el libro.')
+        actuales, restaurar = {}, {}
+        for campo, anterior, nuevo in g['campos']:
+            col = _CAMPO_COL.get(campo)
+            if col is None: raise ErrorControlGlosas(f'No se puede revertir el campo "{campo}".')
+            actual = ws.cell(fila, col).value
+            if _formato_bitacora(actual) != _formato_bitacora(_celda_desde_bitacora(campo, nuevo)):
+                raise ErrorControlGlosas(f'El campo "{campo}" cambió después de este registro (ahora dice '
+                                         f'"{_formato_bitacora(actual)}"). Revise la entrega a mano.')
+            actuales[col] = actual
+            restaurar[col] = _celda_desde_bitacora(campo, anterior)
+        copia = _respaldar_libro(ruta)
+        for col, val in restaurar.items():
+            c = ws.cell(fila, col)
+            c.value = val                     # (ws.cell(..., value=None) no borraría el valor)
+            if isinstance(val, datetime.datetime): c.number_format = 'dd-mm-yyyy'
+        _bitacora(wb, {'id': g['id']}, f'Revertir: {g["accion"]}', actuales, restaurar, nota=_nota_revierte(g))
+        _guardar_libro(wb, ruta)
+    movidos = _mover_pdf_revertidos(carpeta_repositorio, g['nota'])
+    return {'respaldo': copia, 'campos': len(restaurar), 'movidos': movidos,
+            'advertencia': 'Hay cambios posteriores en esta entrega: revise si siguen siendo correctos.' if posteriores else ''}
+
+
+def _mover_pdf_revertidos(base, nota):
+    """Mueve (no borra) los archivos que el registro guardó, a una carpeta '_revertidos' junto a cada uno."""
+    if not nota or 'Archivos: ' not in nota or not os.path.isdir(base): return []
+    nombres = {n.strip() for n in nota.split('Archivos: ', 1)[1].split(',') if n.strip()}
+    movidos = []
+    for raiz, _dirs, archivos in os.walk(base):
+        if '_revertidos' in raiz: continue
+        for a in archivos:
+            if a in nombres:
+                destino_dir = os.path.join(raiz, '_revertidos')
+                os.makedirs(destino_dir, exist_ok=True)
+                os.replace(os.path.join(raiz, a), os.path.join(destino_dir, a))
+                movidos.append(a)
+    return movidos
