@@ -1043,6 +1043,10 @@ class HistorialVersiones(tk.Toplevel):
     """Resumen de los cambios de cada versión (programa/historial.json), de la más nueva a la más antigua."""
     def __init__(self, app, parent=None):
         super().__init__(parent or app); self.app = app
+        # Desde la bienvenida no hay App con sus fuentes: se usan las propias de la ventana.
+        F = {'normal': ('TkDefaultFont', 10), 'chica': ('TkDefaultFont', 9), 'neg': ('TkDefaultFont', 10, 'bold'),
+             'paso': ('TkDefaultFont', 13, 'bold')}
+        F.update({k: v for k, v in getattr(app, 'f', {}).items() if k in F})
         self.title('Historial de versiones'); self.configure(bg=BLANCO); self.transient(parent or app)
         self.geometry('640x520'); self.minsize(520, 380)
         try:
@@ -1056,16 +1060,16 @@ class HistorialVersiones(tk.Toplevel):
         b = tk.Frame(self, bg=BLANCO, padx=20, pady=12); b.pack(fill='x', side='bottom')
         cuerpo = tk.Frame(self, bg=BLANCO, padx=20); cuerpo.pack(fill='both', expand=True)
         barra = ttk.Scrollbar(cuerpo, orient='vertical')
-        t = tk.Text(cuerpo, wrap='word', relief='flat', bg=GRIS_FONDO, fg=GRIS_TEXTO, font=app.f['normal'], padx=16, pady=12,
+        t = tk.Text(cuerpo, wrap='word', relief='flat', bg=GRIS_FONDO, fg=GRIS_TEXTO, font=F['normal'], padx=16, pady=12,
                     spacing1=2, spacing3=4, yscrollcommand=barra.set, cursor='arrow', highlightthickness=0)
         barra.configure(command=t.yview); barra.pack(side='right', fill='y'); t.pack(side='left', fill='both', expand=True)
-        t.tag_configure('ver', font=app.f['paso'], foreground=AZUL_OSC, spacing1=10)
-        t.tag_configure('meta', font=app.f['chica'], foreground=GRIS_SUAVE)
-        t.tag_configure('actual', font=app.f['chica'], foreground=BLANCO, background=VERDE)
-        t.tag_configure('res', font=app.f['neg'], foreground=GRIS_TEXTO)
+        t.tag_configure('ver', font=F['paso'], foreground=AZUL_OSC, spacing1=10)
+        t.tag_configure('meta', font=F['chica'], foreground=GRIS_SUAVE)
+        t.tag_configure('actual', font=F['chica'], foreground=BLANCO, background=VERDE)
+        t.tag_configure('res', font=F['neg'], foreground=GRIS_TEXTO)
         t.tag_configure('item', lmargin1=14, lmargin2=28)
         for k, c in CRIT_COLOR.items():
-            t.tag_configure('c_' + k, foreground=c, font=app.f['neg'])
+            t.tag_configure('c_' + k, foreground=c, font=F['neg'])
         t.insert('end', 'Criticidad: ', 'meta')
         for k, d in (('Crítica', 'cambia o protege las cifras'), ('Media', 'controles y procesos'), ('Baja', 'ventana y documentos')):
             t.insert('end', '● ', 'c_' + k); t.insert('end', f'{k} ({d})   ', 'meta')

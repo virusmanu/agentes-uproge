@@ -1,5 +1,18 @@
 [
  {
+  "version": "2.6b",
+  "fecha": "01-12-2026",
+  "tipo": "Menor",
+  "criticidad": "Baja",
+  "resumen": "Corrección del historial de versiones, que no mostraba su contenido al abrirlo desde la bienvenida.",
+  "cambios": [
+   {
+    "criticidad": "Baja",
+    "texto": "El historial de versiones muestra sus entradas al abrirse desde la bienvenida."
+   }
+  ]
+ },
+ {
   "version": "2.6",
   "fecha": "01-12-2026",
   "tipo": "Menor",

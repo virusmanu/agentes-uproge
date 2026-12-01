@@ -1,12 +1,12 @@
 {
- "version": "2.6",
+ "version": "2.6b",
  "archivos": {
   "1_INSTALAR.bat": "1e1511bacfa68a0f997672d6ee8263ad47ea3417e0aa2a3076c9cddd46038d75",
   "2_EJECUTAR_AGENTE.bat": "1f89b64e2188a0c319f854505bc98e0eebd72cb90dac6157afa47f3b3c65f7f4",
   "3_ABRIR_AGENTE_VENTANA.bat": "f56cf3f07a428ac1b96daad8438c46eb902f26b244b83b207e3ef72010ebe5e6",
   "4_CREAR_ACCESO_DIRECTO_EN_ESCRITORIO.bat": "eb57a5b9faf526bf692880b89de98bdf9bb9531b580cf0a6f058e8725ca35324",
   "5_ACTUALIZAR_AGENTE.bat": "3af94e2a66a6ed5e3deca526acbbf331c37e6bd113f56754cfa812b570932d05",
-  "LEEME.txt": "7f8b770534ede2fc046b13947b16eb311341ef6f9f115361eb0e5404476d86bf",
+  "LEEME.txt": "ad4c1582f2cf041d4ad558608062f62b00e7e9ceec35a3b845eb9ab1a238d5db",
   "config.ini": "fda48022d26914dc040e38bdfedae3833f78827f09d69f5413ad0849e4bc834f",
   "programa/_vendor/leaflet/LICENSE.txt": "53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb",
   "programa/_vendor/leaflet/leaflet.css": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6",
@@ -76,7 +76,7 @@
   "programa/actualizar.py": "8cc0744a6f637fd4cba54c149014995fa96af6a3818a5905b2558a7461d27aee",
   "programa/anio_nuevo.py": "f39be12b808e16678cd6ac9b72e8c68aa58ea8a18d70645e22386a19a6ff45ef",
   "programa/bitacora.py": "cdfa76fe46bb52923dc7625abecaa912343edd24b00540ab6a8f90895c5509be",
-  "programa/control_glosas.py": "cb63472bf5a94d4f11ba2d079bb8d8907c8296b38767b4aae68bcf2a7a5a4fec",
+  "programa/control_glosas.py": "863f429cdb33f1385e26ab110e019f931774541e5c8ccd9ed2b484fc2aac675c",
   "programa/control_glosas_datos.py": "09045defad7c80a09087b9c964511ac3eaa08ea02c1a6e1042a6ff8fa6df0e32",
   "programa/crear_acceso.ps1": "d827174f212b03b59706d934bd80f964d2d494a79716130389704757dc0e24df",
   "programa/dashboard.py": "07f0a74fb632578fc17addc807746d5549a742efef808a4afc9b4da1dec4cf2e",
@@ -85,9 +85,9 @@
   "programa/editor_catalogo.py": "e2730a60ebd57fb4f1e8dd0ed47e636a5878962e00552697a99ef81afa83eb10",
   "programa/ejecutar.py": "16a92f2c9970a89b5499e0d07bd1fa6b526049dbbe6e3dea3caeb615d0298bf1",
   "programa/firma.py": "5256313c93a3564f7266666411829ddb627c447e9ac42343652bd104b83055f6",
-  "programa/gui_ejecucion.py": "53288eeabbd4b4a4d6278a5694a925d56e55f7f0f444546abdef2e052481273a",
+  "programa/gui_ejecucion.py": "0e0a1c7cb595322063eaa83566efcdbc43a89ddf219b1d3dae61d034145d6c14",
   "programa/historia.py": "991fa5e388a86f78e5c5ab7b79d1713e1aaaf3b64f57fc90fdccadb289eb0cc9",
-  "programa/historial.json": "3e852530f67757b612eefae77b590106efcfe8599427d65b4e3ec299ab9a59d1",
+  "programa/historial.json": "8d87557c4cae625c447e82b20e52456a1f4abf93157a3219f7ed0e77b191d1c0",
   "programa/ideas.py": "c75b917aaa742454d120640e79e9313d230d102bba9182b74fc222a3f71e5457",
   "programa/inicio.py": "be9a399d080dc829a8281b62594c613843173f7cc4215aabe55a568d72e2c850",
   "programa/mensualizado.py": "89997189bb9964996814f21c05384e7a014bec3edd4356e291234ec964675cf2",
@@ -112,7 +112,7 @@
   "recursos/agente.png": "67a087401b5280235bb5fd670e5be66e313ba157fc4dfc6d9367980ab45a3d06",
   "recursos/logo.png": "9361547cfb0c6d5b2557de1160730401815240cef5ecc7b8dd627a95844b5fa3",
   "recursos/logo_grande.png": "4841eaf41dd561f01f9a7fa77bcb24e7564193d04464a4db7357a58b6b7dbf79",
-  "version.json": "85f1681eb8ccdea89b8cd4d34846802f7853d934fd1fb8e33228a2530c18600d"
+  "version.json": "b201d90c5ebfa4d648aebe899069ec713e5398e698a217fbee9ee88bfd439b2d"
  },
- "firma": "92af3dcddcdddde68655997cc17d6ae698a60c9e6776d1ec1b2fc1d2edc141f6b677451a43046340da443e55a896835ca0db6d599986c38bb53063627ec4a803"
+ "firma": "cf232f2b48432df890d46340dbfb3ab986d7e066ee7cba3946e1e835211ce21996928891c085b99ae6895b045ad93f9f695e8f118ce351b03e41507397d12d0a"
 }
