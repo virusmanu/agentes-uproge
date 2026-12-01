@@ -1,5 +1,22 @@
 [
  {
+  "version": "2.5g",
+  "fecha": "01-12-2026",
+  "tipo": "Menor",
+  "criticidad": "Media",
+  "resumen": "Control y Seguimiento Glosas (Partida 13) y ajustes de la bienvenida: los botones Actualizar e Historial de versiones pasan a la ventana de bienvenida.",
+  "cambios": [
+   {
+    "criticidad": "Media",
+    "texto": "Nuevo agente \"Control y Seguimiento Glosas\": plazos, insumos y pendientes de 60 días; ingreso del cumplimiento por glosa con oficio conductor y anexos en el Repositorio."
+   },
+   {
+    "criticidad": "Baja",
+    "texto": "Botones Actualizaciones e Historial de versiones retirados de la ventana del Informe de Ejecución; quedan en la bienvenida como botones pequeños."
+   }
+  ]
+ },
+ {
   "version": "2.1",
   "fecha": "18-11-2026",
   "tipo": "Menor",

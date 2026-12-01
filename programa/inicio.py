@@ -105,7 +105,10 @@ class Bienvenida(tk.Tk):
         pie = tk.Frame(self, bg=GRIS_FONDO, padx=20, pady=8); pie.pack(fill='x', side='bottom')
         v = version()
         tk.Label(pie, text=(f'Versión {v}' if v else '') + ' · Unidad de Programación y Gestión Presupuestaria',
-                 font=self.f['chica'], bg=GRIS_FONDO, fg=GRIS_SUAVE).pack()
+                 font=self.f['chica'], bg=GRIS_FONDO, fg=GRIS_SUAVE).pack(side='left')
+        for texto, orden in (('Historial de versiones', self.ver_historial), ('Actualizar', self.buscar_manual)):
+            _boton(pie, text=texto, font=self.f['chica'], bg=BLANCO, fg=AZUL, activebackground='#e6f1f8', activeforeground=AZUL_OSC,
+                   relief='solid', bd=1, padx=8, pady=0, cursor='hand2', command=orden).pack(side='right', padx=(6, 0))
 
         self.update_idletasks()
         w, h = self.winfo_reqwidth(), self.winfo_reqheight()
@@ -150,6 +153,24 @@ class Bienvenida(tk.Tk):
         self.aviso_txt.configure(text=f'Hay una versión nueva: {info["version"]}' + (f' ({info["fecha"]})' if info.get('fecha') else '')
                                  + f'\nUsted tiene la {version()} · disponible en {origen}')
         self.aviso.pack(fill='x', after=self._franja)
+
+    def buscar_manual(self):
+        """Botón 'Actualizar': busca una versión nueva ahora (en la carpeta compartida y luego en GitHub)."""
+        self.configure(cursor='watch'); self.update()
+        try:
+            self._resultado_busqueda = None
+            self._buscar_version()
+        finally:
+            self.configure(cursor='')
+        if self._resultado_busqueda:
+            self._mostrar_aviso(self._resultado_busqueda)
+        else:
+            messagebox.showinfo('Actualizaciones', f'Tiene la versión {version()}, que es la más reciente disponible.\n\n'
+                                'Si espera una versión nueva, revise la conexión a internet.', parent=self)
+
+    def ver_historial(self):
+        import gui_ejecucion
+        gui_ejecucion.HistorialVersiones(self)
 
     def instalar(self):
         info = self.nueva

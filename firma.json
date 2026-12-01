@@ -1,5 +1,5 @@
 {
- "version": "2.5c",
+ "version": "2.5g",
  "archivos": {
   "1_INSTALAR.bat": "1e1511bacfa68a0f997672d6ee8263ad47ea3417e0aa2a3076c9cddd46038d75",
   "2_EJECUTAR_AGENTE.bat": "1f89b64e2188a0c319f854505bc98e0eebd72cb90dac6157afa47f3b3c65f7f4",
@@ -85,11 +85,11 @@
   "programa/editor_catalogo.py": "e2730a60ebd57fb4f1e8dd0ed47e636a5878962e00552697a99ef81afa83eb10",
   "programa/ejecutar.py": "16a92f2c9970a89b5499e0d07bd1fa6b526049dbbe6e3dea3caeb615d0298bf1",
   "programa/firma.py": "5256313c93a3564f7266666411829ddb627c447e9ac42343652bd104b83055f6",
-  "programa/gui_ejecucion.py": "688d31913d2efb62b79d7e92642dfcb43943c6d08d7084a41c16c64fe25ba969",
+  "programa/gui_ejecucion.py": "53288eeabbd4b4a4d6278a5694a925d56e55f7f0f444546abdef2e052481273a",
   "programa/historia.py": "991fa5e388a86f78e5c5ab7b79d1713e1aaaf3b64f57fc90fdccadb289eb0cc9",
-  "programa/historial.json": "726eae61476e360ae0cc36bdba2d778798a98e46da34698993bc920e968af381",
+  "programa/historial.json": "469710bf5485884fff73d1d4fb6ba06cfae919d68f6faa0fbd4e882662e676af",
   "programa/ideas.py": "c75b917aaa742454d120640e79e9313d230d102bba9182b74fc222a3f71e5457",
-  "programa/inicio.py": "2537cc1f914d4962255a4d48ceb31872a434867e780897515dca9e1be6e481b2",
+  "programa/inicio.py": "be9a399d080dc829a8281b62594c613843173f7cc4215aabe55a568d72e2c850",
   "programa/mensualizado.py": "89997189bb9964996814f21c05384e7a014bec3edd4356e291234ec964675cf2",
   "programa/motor.py": "c9be8ec73d3b4678f4e93a88865bd2fe37bc2071f9b3524baaaca974d37da21d",
   "programa/origen.json": "6c5b17a1f24eb4b0f3dd81f8a117473b96f855e998212c4b11f07b7238d7aba9",
@@ -112,7 +112,7 @@
   "recursos/agente.png": "67a087401b5280235bb5fd670e5be66e313ba157fc4dfc6d9367980ab45a3d06",
   "recursos/logo.png": "9361547cfb0c6d5b2557de1160730401815240cef5ecc7b8dd627a95844b5fa3",
   "recursos/logo_grande.png": "4841eaf41dd561f01f9a7fa77bcb24e7564193d04464a4db7357a58b6b7dbf79",
-  "version.json": "1a67e60e7f8bced1f201ebcd0bc0d17853f6b164c74c0f4db2cdacadc1598fd6"
+  "version.json": "a89b188850b0f9582c21642a36d600c37138d8158df1061c8fa6480fe82fd92d"
  },
- "firma": "94d8bcc3e44a863b462c7a51aac97b730300577187d9702cabf487f2c5a550c90b62cc7c78e65ce7e83b4b24aaccf37e31d5184263d58949d6baa7de7e9add08"
+ "firma": "a6d0aefcbc40309fd36e6ddb68922270971ab1dda776a9c12e9de3744ddfa22c364a01deac9f791559addf2d984a120edd8662748509a863fda8551f2226d103"
 }

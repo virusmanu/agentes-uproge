@@ -297,8 +297,6 @@ class App(tk.Tk):
         ttk.Button(pie, text='Abrir Catálogo Maestro', style='Pie.TButton', command=lambda: abrir(self.cfg['catalogo'])).pack(side='left', padx=6)
         man = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'Manual de usuario.pdf')
         if os.path.exists(man): ttk.Button(pie, text='Manual de usuario', style='Pie.TButton', command=lambda: abrir(man)).pack(side='left')
-        ttk.Button(pie, text='Actualizaciones', style='Pie.TButton', command=lambda: Actualizaciones(self)).pack(side='left', padx=6)
-        ttk.Button(pie, text='Historial de versiones', style='Pie.TButton', command=lambda: HistorialVersiones(self)).pack(side='left')
         ttk.Button(pie, text='Panel de análisis', style='Pie.TButton', command=self.panel_analisis).pack(side='left', padx=6)
         tk.Label(pie, text=f'Versión {VERSION if ERROR_INICIO is None else "?"}' + (' beta' if ERROR_INICIO is None and ACT.es_beta(VERSION) else ''),
                  font=self.f['chica'], bg=GRIS_FONDO, fg=GRIS_SUAVE).pack(side='right')

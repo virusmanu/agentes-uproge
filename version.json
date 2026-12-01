@@ -1,8 +1,9 @@
 {
   "programa": "Agentes de Apoyo a la Gestión – UPROGE",
-  "version": "2.5c",
+  "version": "2.5g",
   "fecha": "01-12-2026",
   "cambios": [
+    "[Baja] Quitados de la ventana del Informe de Ejecución los botones \"Actualizaciones\" e \"Historial de versiones\"; ahora están en la bienvenida, en tamaño pequeño, con el botón \"Actualizar\"",
     "[Crítica] Control y Seguimiento Glosas: el cumplimiento se registra por glosa y guarda los archivos en el Repositorio (Periodo / Servicio / Glosa): oficio conductor en PDF con el nombre \"ORD N - Servicio - Glosa\" y anexos",
     "[Media] Ingreso de cumplimiento de Glosas: el combo muestra solo el N° de glosa (G#) y debajo aparece la materia completa; las glosas institucionales piden solo la fecha y el N° del oficio del servicio",
     "[Media] Ministerial: registro del insumo recibido (servicio, archivo y fecha del correo) y del oficio UPROGE (N°, fecha, PDF y anexos); el insumo queda con su fecha en el libro",
