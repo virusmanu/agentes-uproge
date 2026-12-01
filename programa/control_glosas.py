@@ -10,12 +10,14 @@ import control_glosas_libro as LIB
 import control_glosas_html as HT
 import webbrowser, pathlib
 import pantalla as PNT
+import control_glosas_informe as INF
 
 AZUL = '#006fb3'; AZUL_OSC = '#0a132d'; AZUL_CLARO = '#a8b7c7'; ROJO = '#fe6565'; AMARILLO = '#f2c728'
 GRIS_FONDO = '#f8f9fa'; GRIS_BORDE = '#dee2e6'; GRIS_TEXTO = '#4a4a4a'; GRIS_SUAVE = '#6c757d'; BLANCO = '#ffffff'
 RAIZ_AGENTE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RECURSOS = os.path.join(RAIZ_AGENTE, 'recursos')
 VERSION_GLOSAS = CG.VERSION_AGENTE
+COLS_BUSQUEDA = ['Glosa', 'Responsable', 'Período', 'Vence', 'Estado', 'Oficio', 'Materia']
 FMT = '%d-%m-%Y'
 
 
@@ -97,6 +99,10 @@ class ControlGlosas(tk.Tk):
         ttk.Button(der, text='Volver al inicio', style='Secundario.TButton', command=self.ir_al_inicio).pack(side='right', padx=(8, 0))
         self.btn_ingreso = ttk.Button(der, text='Ingreso de cumplimiento de Glosas', style='Primario.TButton', command=self.abrir_ingreso)
         self.btn_ingreso.pack(side='right')
+        self._q = tk.StringVar()
+        ent = ttk.Entry(der, textvariable=self._q, width=26); ent.pack(side='right', padx=(0, 8))
+        ent.bind('<Return>', lambda _e: self.buscar())
+        ttk.Button(der, text='Buscar', style='Secundario.TButton', command=self.buscar).pack(side='right', padx=(0, 4))
         tk.Frame(self, height=1, bg=GRIS_BORDE).pack(fill='x')
 
     def _cuerpo(self):
@@ -164,6 +170,7 @@ class ControlGlosas(tk.Tk):
         ttk.Button(fila2, text='Reporte de cumplimiento (HTML)', style='Secundario.TButton', command=self.generar_reporte).pack(side='left')
         ttk.Button(fila2, text='Recordatorio de insumos…', style='Secundario.TButton', command=self.recordatorio).pack(side='left', padx=(8, 0))
         ttk.Button(fila2, text='Verificar cortes', style='Secundario.TButton', command=self.verificar_cortes).pack(side='left', padx=(8, 0))
+        ttk.Button(fila2, text='Informe para la OPS (Word)', style='Secundario.TButton', command=self.informe_ops).pack(side='left', padx=(8, 0))
         menu = tk.Menu(self, tearoff=0)
         menu.add_command(label='Actualizar', command=self.recargar)
         menu.add_command(label='Configurar repositorio…', command=self.configurar_repositorio)
@@ -366,6 +373,111 @@ class ControlGlosas(tk.Tk):
         botones = tk.Frame(cuerpo, bg=BLANCO); botones.pack(fill='x', pady=(12, 0))
         ttk.Button(botones, text='Cerrar', style='Secundario.TButton', command=top.destroy).pack(side='right')
         ttk.Button(botones, text='Revertir seleccionado', style='Primario.TButton', command=revertir).pack(side='right', padx=(8, 0))
+
+    def informe_ops(self):
+        """Informe Word para la OPS del Senado y el gabinete, con las cifras al día y los controles."""
+        if not self.datos:
+            messagebox.showinfo('Libro no disponible', 'Configure y actualice el libro antes de generar el informe.', parent=self); return
+        try:
+            ruta = INF.generar(self.datos, os.path.join(CG.ruta_repositorio(self.datos), 'Reportes'))
+        except Exception as e:
+            messagebox.showerror('No se pudo generar el informe', f'{type(e).__name__}: {e}', parent=self); return
+        try:
+            if hasattr(os, 'startfile'): os.startfile(ruta)
+            else: webbrowser.open(pathlib.Path(ruta).as_uri())
+        except OSError:
+            pass
+        messagebox.showinfo('Informe generado', f'Se generó el informe en Word:\n\n{ruta}', parent=self)
+
+    # ------------------------------------------------------------ búsqueda y ficha de glosa (3.0)
+    def buscar(self):
+        if not self.datos:
+            messagebox.showinfo('Libro no disponible', 'Configure y actualice el libro antes de buscar.', parent=self); return
+        texto = self._q.get().strip()
+        if not texto: return
+        res = CG.buscar(self.datos, texto)
+        if not res:
+            messagebox.showinfo('Sin resultados', f'Ninguna entrega coincide con "{texto}".', parent=self); return
+        top = tk.Toplevel(self); top.title(f'Búsqueda: {texto}'); top.configure(bg=BLANCO); top.transient(self)
+        cuerpo = tk.Frame(top, bg=BLANCO, padx=20, pady=14); cuerpo.pack(fill='both', expand=True)
+        tk.Label(cuerpo, text=f'{len(res)} entrega(s) encontrada(s). Doble clic para abrir la ficha de la glosa.',
+                 font=self.f['sub'], bg=BLANCO, fg=AZUL_OSC).pack(anchor='w', pady=(0, 8))
+        arb = ttk.Treeview(cuerpo, columns=COLS_BUSQUEDA, show='headings', height=16)
+        anchos = [120, 110, 110, 90, 200, 150, 420]
+        for c, w in zip(COLS_BUSQUEDA, anchos):
+            arb.heading(c, text=c); arb.column(c, width=w, anchor='w')
+        arb.pack(fill='both', expand=True)
+        idx = {}
+        for e in res:
+            iid = arb.insert('', 'end', values=[e['id_glosa'], e['responsable'], e['periodo'], _f(e['vence']), e['estado'],
+                                                e['oficio'] or e['uproge'], _corta(e['materia'], 120)])
+            idx[iid] = e
+        def abrir(_e=None):
+            e = idx.get(arb.focus())
+            if e: self.abrir_ficha(e['id_glosa'])
+        arb.bind('<Double-1>', abrir)
+        ttk.Button(cuerpo, text='Cerrar', style='Secundario.TButton', command=top.destroy).pack(side='right', pady=(10, 0))
+
+    def abrir_ficha(self, id_glosa):
+        """Ficha de una glosa: texto, compromisos, entregas con su oficio e historial de cambios."""
+        f = CG.ficha_glosa(self.datos, id_glosa)
+        cat = f['catalogo'] or {}
+        top = tk.Toplevel(self); top.title(f'Ficha {id_glosa}'); top.configure(bg=BLANCO); top.transient(self)
+        cuerpo = tk.Frame(top, bg=BLANCO, padx=22, pady=16); cuerpo.pack(fill='both', expand=True)
+        tk.Label(cuerpo, text=id_glosa, font=self.f['titulo'], bg=BLANCO, fg=AZUL_OSC).pack(anchor='w')
+        tk.Label(cuerpo, text=f'{f["nivel"] or "Sin tipo"} · {cat.get("programa", "")} · Servicio: {cat.get("servicio", "")}',
+                 font=self.f['sub'], bg=BLANCO, fg=GRIS_SUAVE).pack(anchor='w', pady=(0, 8))
+        texto = tk.Text(cuerpo, height=6, wrap='word', font=self.f['normal'], relief='flat', bg=GRIS_FONDO, padx=10, pady=8)
+        texto.pack(fill='x')
+        texto.insert('end', (cat.get('texto') or '(sin texto en el catálogo)') + '\n')
+        for c in f['compromisos']:
+            texto.insert('end', f'\nCompromiso · {c["responsable"]} · {c["materia"]}')
+        texto.configure(state='disabled')
+        tk.Label(cuerpo, text='Entregas', font=self.f['neg'], bg=BLANCO, fg=AZUL_OSC).pack(anchor='w', pady=(12, 4))
+        arb = ttk.Treeview(cuerpo, columns=['Vence', 'Período', 'Responsable', 'Estado', 'Oficio', 'Archivo'], show='headings', height=6)
+        for c, w in zip(['Vence', 'Período', 'Responsable', 'Estado', 'Oficio', 'Archivo'], [100, 130, 140, 230, 150, 110]):
+            arb.heading(c, text=c); arb.column(c, width=w, anchor='w')
+        arb.pack(fill='x')
+        idx = {}
+        for e in f['entregas']:
+            ofs = f['oficios'][e['id']]
+            archivo = 'Sí' if ofs else ('Correo' if e['responsable'] == 'SUBSE' else ('—' if not e['estado'].startswith('Cumplido') else 'FALTA'))
+            iid = arb.insert('', 'end', values=[_f(e['vence']), e['periodo'], e['responsable'], e['estado'], e['oficio'] or e['uproge'], archivo])
+            idx[iid] = (e, ofs)
+        def abrir_pdf(_e=None):
+            e, ofs = idx.get(arb.focus(), (None, None))
+            if not ofs:
+                messagebox.showinfo('Sin oficio guardado', 'Esta entrega no tiene oficio conductor guardado en el Repositorio.', parent=top); return
+            try:
+                if hasattr(os, 'startfile'): os.startfile(ofs[0])
+                else: webbrowser.open(pathlib.Path(ofs[0]).as_uri())
+            except OSError as ex:
+                messagebox.showerror('No se pudo abrir', str(ex), parent=top)
+        arb.bind('<Double-1>', abrir_pdf)
+        botones = tk.Frame(cuerpo, bg=BLANCO); botones.pack(fill='x', pady=(10, 0))
+        def registrar():
+            e, _ = idx.get(arb.focus(), (None, None))
+            if e is None:
+                messagebox.showinfo('Elija una entrega', 'Seleccione una entrega de la lista.', parent=top); return
+            self.abrir_ingreso(entrega=e)
+        def historial():
+            try:
+                h = CG.historial_glosa(CG.ruta_libro(), [e['id'] for e in f['entregas']])
+            except Exception as ex:
+                messagebox.showerror('No se pudo leer la bitácora', str(ex), parent=top); return
+            ventana = tk.Toplevel(top); ventana.title(f'Historial de cambios {id_glosa}'); ventana.configure(bg=BLANCO)
+            t2 = tk.Text(ventana, width=120, height=20, font=self.f['normal'], wrap='none', padx=10, pady=8)
+            t2.pack(fill='both', expand=True)
+            if not h:
+                t2.insert('end', 'Sin cambios registrados por el agente (la bitácora existe desde la versión 2.9).')
+            for r in h:
+                t2.insert('end', f'{_f(r["fecha"])} {r["hora"]} · {r["usuario"]} · {r["accion"]} · {r["id"]} · '
+                                 f'{r["campo"]}: "{r["anterior"]}" → "{r["nuevo"]}"\n')
+            t2.configure(state='disabled')
+        ttk.Button(botones, text='Cerrar', style='Secundario.TButton', command=top.destroy).pack(side='right')
+        ttk.Button(botones, text='Historial de cambios', style='Secundario.TButton', command=historial).pack(side='right', padx=(8, 0))
+        ttk.Button(botones, text='Registrar cumplimiento de la entrega', style='Primario.TButton', command=registrar).pack(side='right', padx=(8, 0))
+        ttk.Button(botones, text='Abrir oficio', style='Secundario.TButton', command=abrir_pdf).pack(side='left')
 
     def recordatorio(self):
         """Borrador de recordatorio de insumos por servicio. Se revisa y se envía desde el correo (Outlook)."""

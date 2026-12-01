@@ -1,4 +1,4 @@
-AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 2.8
+AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 3.0
 ========================================
 Al abrir aparece la ventana de bienvenida; el botón "Informe de Ejecución Presupuestaria" abre este agente.
 
@@ -8,6 +8,18 @@ VENTANAS Y PANTALLA (versión 2.7b)
   - Las ventanas del Control de Glosas y del Informe de Ejecución se pueden agrandar o reducir con el mouse.
   - El formulario de Ingreso de cumplimiento de Glosas tiene barra de desplazamiento; con la rueda del mouse
     se baja por el formulario.
+
+CONTROL DE GLOSAS: VERSIÓN 3.0 (BUSCADOR, FICHA DE GLOSA E INFORME PARA LA OPS)
+  - Buscador en la cabecera (arriba a la derecha): escriba una o más palabras (ID, glosa, oficio, materia, programa,
+    responsable, período o estado). Aparecen las entregas que contienen todas las palabras, sin distinguir tildes.
+    Doble clic en un resultado abre la ficha de la glosa.
+  - Ficha de glosa: texto del catálogo, compromisos y todas las entregas de la glosa con su oficio. Doble clic en una
+    entrega abre su oficio guardado en el Repositorio. "Registrar cumplimiento de la entrega" abre el ingreso con esa
+    entrega seleccionada. "Historial de cambios" muestra lo que el agente registró en la bitácora para esa glosa.
+  - Botón "Informe para la OPS (Word)" (fila Reportes): genera un documento Word con las cifras al día, el cumplimiento
+    por responsable (con su suplente), las entregas vencidas, las fuera de plazo, los insumos por pedir y los controles
+    de integridad. Se guarda en la carpeta Reportes del Repositorio y se abre al terminar.
+  - El informe muestra la fecha de corte de hoy; para una fecha anterior use el reporte HTML.
 
 CONTROL DE GLOSAS: VERSIÓN 2.9.1 (REVERTIR, VALIDACIONES Y RESPALDOS)
   - Configuración > Revertir un registro: deshace un registro hecho por el agente (por ejemplo, un insumo marcado por error).

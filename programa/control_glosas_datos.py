@@ -15,7 +15,7 @@ Reglas:
 import os, re, shutil, datetime, configparser, contextlib, getpass, hashlib, json
 from openpyxl.styles import Font
 
-VERSION_AGENTE = '2.9.1'
+VERSION_AGENTE = '3.0'
 MOD_HDR, QUIEN_HDR = 'Última modificación', 'Modificado por'
 COL_MOD, COL_QUIEN = 30, 31                    # SEGUIMIENTO_2027, columnas AD y AE
 TIPOS_REPORTE = ['Articulado (pendiente de carga)', 'Glosa ministerial', 'Glosa institucional', 'Externo (Hacienda/DIPRES)']
@@ -850,3 +850,64 @@ def _mover_pdf_revertidos(base, nota):
                 os.replace(os.path.join(raiz, a), os.path.join(destino_dir, a))
                 movidos.append(a)
     return movidos
+
+
+# ---------------------------------------------------------------- versión 3.0: búsqueda, ficha e informe
+def _norm(t):
+    import unicodedata
+    return unicodedata.normalize('NFKD', str(t or '')).encode('ascii', 'ignore').decode().lower()
+
+
+def buscar(datos, texto, limite=300):
+    """Búsqueda global: cada palabra debe aparecer en ID, glosa, oficio, materia, programa, responsable, período o estado.
+    No distingue mayúsculas ni tildes."""
+    palabras = _norm(texto).split()
+    if not palabras: return []
+    out = []
+    for e in datos['entregas']:
+        texto_e = _norm(' '.join(str(x or '') for x in (e['id'], e['id_glosa'], e['oficio'], e['uproge'], e['materia'],
+                                                       e['programa'], e['responsable'], e['periodo'], e['estado'])))
+        if all(p in texto_e for p in palabras):
+            out.append(e)
+            if len(out) >= limite: break
+    return out
+
+
+def ficha_glosa(datos, id_glosa):
+    """Todo lo que se sabe de una glosa: texto, compromisos, entregas, oficios guardados y catálogo."""
+    cat = next((g for g in datos['catalogo'] if g['id_glosa'] == id_glosa), None)
+    ents = sorted([e for e in datos['entregas'] if e['id_glosa'] == id_glosa],
+                  key=lambda e: (e['vence'] or datetime.date.max, e['periodo']))
+    return {'id_glosa': id_glosa, 'catalogo': cat, 'nivel': _nivel_de(datos, id_glosa),
+            'compromisos': [c for c in datos['compromisos'].values() if c['id_glosa'] == id_glosa],
+            'entregas': ents, 'oficios': {e['id']: oficios_de(datos, e) for e in ents}}
+
+
+def historial_glosa(ruta, ids_entregas):
+    """Cambios de la bitácora de las entregas dadas (más recientes primero)."""
+    import openpyxl
+    if not ids_entregas: return []
+    wb = openpyxl.load_workbook(ruta)
+    if BITACORA not in wb.sheetnames: return []
+    ids = set(ids_entregas)
+    out = []
+    for r in wb[BITACORA].iter_rows(min_row=6, values_only=True):
+        if r[0] and _txt(r[4]) in ids:
+            out.append({'fecha': _fecha(r[0]), 'hora': _txt(r[1]), 'usuario': _txt(r[2]), 'accion': _txt(r[3]),
+                        'id': _txt(r[4]), 'campo': _txt(r[5]), 'anterior': _txt(r[6]), 'nuevo': _txt(r[7])})
+    return list(reversed(out))
+
+
+def datos_informe(datos, hoy=None):
+    """Cifras del informe para la OPS y el gabinete. Usa las mismas reglas que el INFORME y el reporte HTML."""
+    hoy = hoy or datetime.date.today()
+    vista = vista_60_dias(datos, hoy)
+    resumen = resumen_responsables(datos)
+    total = {k: sum(g[k] for g in resumen) for k in ('total', 'atiempo', 'fuera', 'pend', 'venc', 'sinf', 'evento')}
+    exigibles = total['total'] - total['evento']
+    total['pct'] = (total['atiempo'] + total['fuera']) / exigibles if exigibles else None
+    return {'hoy': hoy, 'total': total, 'resumen': resumen,
+            'vencidas': vista['vencidas'],
+            'fuera': [e for e in datos['entregas'] if e['estado'] == 'Cumplido fuera de plazo'],
+            'insumos': vista['insumos'], 'controles': controles_cierre(datos, hoy),
+            'sin_archivo': cumplidas_sin_archivo(datos)}

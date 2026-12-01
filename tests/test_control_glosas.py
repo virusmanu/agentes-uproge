@@ -78,6 +78,18 @@ class FuncionesPuras(unittest.TestCase):
         self.assertNotIn(' ', url)                          # todo el texto va codificado
         self.assertIn('%0A', url)                           # saltos de línea codificados
 
+    def test_busqueda_todas_las_palabras_sin_tildes(self):
+        ent = {'id': 'E1', 'id_glosa': 'G-10', 'oficio': 'ORD 555', 'uproge': '', 'materia': 'Rebaja de caja Subsecretaría',
+               'programa': 'Fomento', 'responsable': 'INDAP', 'periodo': '1er cuatrimestre', 'estado': 'Pendiente'}
+        otra = dict(ent, id='E2', id_glosa='G-20', materia='Otro tema', responsable='SAG', oficio='')
+        datos = {'entregas': [ent, otra]}
+        self.assertEqual([e['id'] for e in CG.buscar(datos, 'subsecretaria caja')], ['E1'])
+        self.assertEqual([e['id'] for e in CG.buscar(datos, 'SUBSECRETARÍA')], ['E1'])
+        self.assertEqual(len(CG.buscar(datos, 'pendiente')), 2)
+        self.assertEqual([e['id'] for e in CG.buscar(datos, 'sag pendiente')], ['E2'])
+        self.assertEqual(CG.buscar(datos, 'inexistente'), [])
+        self.assertEqual(CG.buscar(datos, '   '), [])
+
 
 class FlujoConLibro(unittest.TestCase):
     """Usa un libro de prueba con estructura 2.9 (variable CONTROL_GLOSAS_LIBRO_PRUEBA)."""
@@ -104,6 +116,23 @@ class FlujoConLibro(unittest.TestCase):
         ruta = os.path.join(self.tmp, nombre)
         with open(ruta, 'wb') as f: f.write(b'%PDF-1.4 prueba')
         return ruta
+
+    def test_ficha_historial_e_informe_word(self):
+        import zipfile
+        import control_glosas_informe as INF
+        datos = CG.cargar(self.libro)
+        id_glosa = datos['entregas'][0]['id_glosa']
+        ficha = CG.ficha_glosa(datos, id_glosa)
+        self.assertTrue(ficha['entregas'])
+        self.assertTrue(all(e['id_glosa'] == id_glosa for e in ficha['entregas']))
+        self.assertEqual(set(ficha['oficios']), {e['id'] for e in ficha['entregas']})
+        self.assertIsInstance(CG.historial_glosa(self.libro, [e['id'] for e in ficha['entregas']]), list)
+        ruta = INF.generar(datos, os.path.join(self.tmp, 'Reportes'))
+        self.assertTrue(os.path.exists(ruta))
+        with zipfile.ZipFile(ruta) as z:
+            texto = z.read('word/document.xml').decode('utf-8')
+        self.assertIn('INFORME DE CUMPLIMIENTO DE GLOSAS 2027', texto)
+        self.assertIn('Cumplimiento por responsable', texto.replace('</w:t></w:r><w:r>', ''))
 
     def test_registro_deja_bitacora_y_vincula_oficio(self):
         d = CG.cargar(self.libro)

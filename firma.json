@@ -1,11 +1,11 @@
 {
-  "version": "2.9.1",
+  "version": "3.0",
   "archivos": {
     "config.ini": "fda48022d26914dc040e38bdfedae3833f78827f09d69f5413ad0849e4bc834f",
-    "LEEME.txt": "7263473f537e2215e64a6535003d08bee647c147f8a892a65615b904630a427b",
+    "LEEME.txt": "cc0dd7a2950e7c3e2b45ba834caf6382f83b8200f8450628a2a37708218e1a3f",
     "3_ABRIR_AGENTE_VENTANA.bat": "f56cf3f07a428ac1b96daad8438c46eb902f26b244b83b207e3ef72010ebe5e6",
     "1_INSTALAR.bat": "1e1511bacfa68a0f997672d6ee8263ad47ea3417e0aa2a3076c9cddd46038d75",
-    "version.json": "3bcbb0fcde8b0d76f3ef193031b0a043a6421dd1d2431a8be9d3f61a3a8bd211",
+    "version.json": "0b8b091bc8c1d6ca0465d76d639f3a7f1350858ae8fa86b07b6365124e0480ab",
     "2_EJECUTAR_AGENTE.bat": "1f89b64e2188a0c319f854505bc98e0eebd72cb90dac6157afa47f3b3c65f7f4",
     "4_CREAR_ACCESO_DIRECTO_EN_ESCRITORIO.bat": "eb57a5b9faf526bf692880b89de98bdf9bb9531b580cf0a6f058e8725ca35324",
     "5_ACTUALIZAR_AGENTE.bat": "3af94e2a66a6ed5e3deca526acbbf331c37e6bd113f56754cfa812b570932d05",
@@ -20,11 +20,11 @@
     "programa/word.py": "74e296aae1d514bf81136fa9d01560e88ac080684db99211259fde5b45cb8a66",
     "programa/ventana.pyw": "5f4e6bb92e73953074e34d838bc2bfd22774e3687b013d185a7f0c96e66db8da",
     "programa/editor_catalogo.py": "e2730a60ebd57fb4f1e8dd0ed47e636a5878962e00552697a99ef81afa83eb10",
-    "programa/control_glosas_datos.py": "bc9d50e69a89522e2edd020893f08625ef9f830a378b36b5c749432ef4b19348",
+    "programa/control_glosas_datos.py": "eb24ad98e1936a5c9544c0acbdbb393c19d3ee978ec89983a8014d312148ede1",
     "programa/mensualizado.py": "89997189bb9964996814f21c05384e7a014bec3edd4356e291234ec964675cf2",
     "programa/gui_ejecucion.py": "1adce890747ff4ece4205721730ed97f0d15b52bf07263581c7040fe1550c5a3",
     "programa/firma.py": "5256313c93a3564f7266666411829ddb627c447e9ac42343652bd104b83055f6",
-    "programa/historial.json": "93922e507a52697794940fd3a5e5f7fcecb2f00e0c9edb8e5dbe74009df2274e",
+    "programa/historial.json": "7f2b13c01d826a7674860ece7469da32b19cb10f768226f8405ebf7899d3cc8c",
     "programa/control_glosas_libro.py": "e677f5c7997dde3269aadfd8e026ae468a4f380fc82d1f88b6377a6e0f2930ba",
     "programa/control_glosas_html.py": "57b6dfb783a80e0832140b5c45e9304c04329751b5073c13656f35bb88d454c6",
     "programa/actualizar.py": "8cc0744a6f637fd4cba54c149014995fa96af6a3818a5905b2558a7461d27aee",
@@ -35,10 +35,11 @@
     "programa/dashboard.py": "07f0a74fb632578fc17addc807746d5549a742efef808a4afc9b4da1dec4cf2e",
     "programa/ejecutar.py": "16a92f2c9970a89b5499e0d07bd1fa6b526049dbbe6e3dea3caeb615d0298bf1",
     "programa/ideas.py": "c75b917aaa742454d120640e79e9313d230d102bba9182b74fc222a3f71e5457",
+    "programa/control_glosas_informe.py": "9b023b90fda04a8f584b063bdf409340cb9999b3e716d72cc6961516bbd41162",
     "programa/motor.py": "c9be8ec73d3b4678f4e93a88865bd2fe37bc2071f9b3524baaaca974d37da21d",
     "programa/actualizador.py": "ae621d3366d5011a6fa6b01458f9ad5fd28dda14ab94763720022162c3217dec",
     "programa/origen.json": "6c5b17a1f24eb4b0f3dd81f8a117473b96f855e998212c4b11f07b7238d7aba9",
-    "programa/control_glosas.py": "220560b29c850ff374d70a3b9966b91013f6d252f156bb5719093b1ccd9630a6",
+    "programa/control_glosas.py": "ee6af1a9efa0c27a376d48788fefd39e5873fc5c67ba1bdf6050bc832dfaa1b6",
     "programa/bitacora.py": "cdfa76fe46bb52923dc7625abecaa912343edd24b00540ab6a8f90895c5509be",
     "programa/pbix.py": "14641a96edbc973aa54f408df15d48ec92e64e9194e34b33e1706de6a130f171",
     "programa/historia.py": "991fa5e388a86f78e5c5ab7b79d1713e1aaaf3b64f57fc90fdccadb289eb0cc9",
@@ -116,7 +117,7 @@
     "programa/_vendor/leaflet/leaflet.js": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a",
     "programa/_vendor/leaflet/LICENSE.txt": "53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb",
     "programa/_vendor/leaflet/leaflet.css": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6",
-    "tests/test_control_glosas.py": "fa130b6d3d0931449573270db6eb0560e8e9aeec8a09d25f2325b2a827a4e0b5"
+    "tests/test_control_glosas.py": "fa290d8f1aa842a4d168739863ee6c78410f80f9e8c41ea64153349bb74fdadb"
   },
-  "firma": "31f0ab950221c837fc90ee8085b9c109bf04d620cb7db3775a33b3dc64e6144abafa350160a1bd91e46778cf2372c1c94a70c6d91f195524388a1f88cbe37d09"
+  "firma": "f6433f08cb179ff3fb6531cbf2c7e9977647b87de5703eb33d7ddaab90bc1580990bf47b3071edb304d9343e56dcc308ffe20e63af8194ea8e4c647a8c2f5403"
 }
