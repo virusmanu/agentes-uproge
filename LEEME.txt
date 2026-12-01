@@ -9,6 +9,20 @@ VENTANAS Y PANTALLA (versión 2.7b)
   - El formulario de Ingreso de cumplimiento de Glosas tiene barra de desplazamiento; con la rueda del mouse
     se baja por el formulario.
 
+CONTROL DE GLOSAS: VERSIÓN 2.9 (BITÁCORA, PROTECCIÓN Y CIERRE MENSUAL)
+  - Pantalla principal: tarjetas que llevan a cada pestaña; "Qué hacer hoy" reúne vencidas, pendientes de 15 días e insumos por pedir.
+    Doble clic en una fila de "Registrar" abre el Ingreso con la entrega ya seleccionada.
+  - Barra superior: libro en uso, último corte y último cambio registrado (usuario y hora).
+  - "Cierre mensual guiado": controles, verificación de cortes, guardar corte y reporte, en una sola ventana.
+  - Pestaña "Cumplidas": oficio guardado en el Repositorio. Doble clic abre el PDF. FALTA = cumplida sin oficio guardado.
+  - Pestaña "Por responsable": semáforo con responsable suplente (columna AH de SEGUIMIENTO_2027).
+  - "Recordatorio de insumos…": borrador por servicio que se abre en el correo predeterminado (Outlook). Se revisa antes de enviar.
+  - BITACORA (libro): cada cambio del agente, con quién, cuándo, valor anterior y nuevo. Solo agrega filas.
+  - Protección de hojas SIN contraseña: protege contra borrar fórmulas por error; no es un control de seguridad.
+    Para agregar una entrega: Revisar > Desproteger hoja (SEGUIMIENTO_2027), copiar fórmulas de L, P, Q, AF y AG, y volver a proteger.
+  - Reporte en PDF: en el reporte HTML, Imprimir > Guardar como PDF.
+  - Libro de versión 2.8: pulse "Configuración > Actualizar estructura del libro" (se guarda una copia antes).
+
 CONTROL DE GLOSAS: REPORTE, TRAZABILIDAD Y USO COMPARTIDO (versión 2.8)
   - Botón "Reporte de cumplimiento (HTML)": genera un reporte que se abre en el navegador. Dentro se cambia la fecha
     de corte y los filtros de tipo de reporte, servicio, programa y período. Se guarda en la carpeta Reportes del

@@ -39,10 +39,12 @@ class ControlGlosas(tk.Tk):
         super().__init__()
         self.title('Control y Seguimiento Glosas – Partida 13')
         self.configure(bg=GRIS_FONDO)
-        k = PNT.escala(self); self._ideal = (round(1120 * k), round(730 * k))
+        k = PNT.escala(self); self._ideal = (round(1120 * k), round(760 * k))
         PNT.tamano(self, self._ideal[0], self._ideal[1], round(900 * k), round(600 * k))
         self.volver_al_inicio = False
-        self.datos = None; self.vista = None
+        self.datos = None; self.vista = None; self.resumen = []
+        self._insumos_idx = {}; self._hoy_idx = {}; self._cump_idx = {}
+        self._tab = {}; self._titulo_tab = {}
         self._fuentes(); self._estilos(); self._icono()
         self._cabecera(); self._cuerpo(); self._pie()
         self.bind('<Configure>', self._al_cambiar_tamano)
@@ -55,8 +57,9 @@ class ControlGlosas(tk.Tk):
         base = next((f for f in ('Roboto', 'Segoe UI', 'Arial', 'Helvetica') if f in fam), 'TkDefaultFont')
         tit = next((f for f in ('Roboto Slab', base) if f in fam), base)
         k = PNT.escala(self); T = lambda n: PNT.tam(n, k)
-        self.f = {'normal': (base, T(10)), 'chica': (base, T(9)), 'neg': (base, T(10), 'bold'), 'titulo': (tit, T(17), 'bold'),
-                  'sub': (base, T(10)), 'boton': (base, T(11), 'bold'), 'num': (base, T(16), 'bold'), 'numlbl': (base, T(9))}
+        # Ningún texto de la ventana baja de 10 pt (salvo los números de las tarjetas, que son más grandes)
+        self.f = {'normal': (base, T(10)), 'chica': (base, T(10)), 'neg': (base, T(10), 'bold'), 'titulo': (tit, T(17), 'bold'),
+                  'sub': (base, T(11)), 'boton': (base, T(11), 'bold'), 'num': (base, T(18), 'bold'), 'numlbl': (base, T(10))}
 
     def _estilos(self):
         s = ttk.Style(self)
@@ -65,10 +68,10 @@ class ControlGlosas(tk.Tk):
         s.configure('.', font=self.f['normal'], background=BLANCO, foreground=GRIS_TEXTO)
         s.configure('Primario.TButton', font=self.f['boton'], foreground=BLANCO, background=AZUL, borderwidth=0, padding=(18, 10))
         s.map('Primario.TButton', background=[('disabled', AZUL_CLARO), ('active', '#005a92')])
-        s.configure('Secundario.TButton', foreground=AZUL, background=BLANCO, bordercolor=AZUL, borderwidth=1, padding=(12, 6))
+        s.configure('Secundario.TButton', font=self.f['normal'], foreground=AZUL, background=BLANCO, bordercolor=AZUL, borderwidth=1, padding=(12, 6))
         s.map('Secundario.TButton', background=[('active', '#e6f1f8')])
         s.configure('TCombobox', padding=5); s.configure('TEntry', padding=5)
-        s.configure('Treeview', rowheight=PNT.tam(26, PNT.escala(self)), font=self.f['normal'], background=BLANCO, fieldbackground=BLANCO, bordercolor=GRIS_BORDE)
+        s.configure('Treeview', rowheight=PNT.tam(28, PNT.escala(self)), font=self.f['normal'], background=BLANCO, fieldbackground=BLANCO, bordercolor=GRIS_BORDE)
         s.configure('Treeview.Heading', font=self.f['neg'], background=AZUL_OSC, foreground=BLANCO, relief='flat', padding=6)
         s.map('Treeview.Heading', background=[('active', AZUL_OSC)])
         s.configure('TNotebook', background=BLANCO, borderwidth=0)
@@ -97,30 +100,46 @@ class ControlGlosas(tk.Tk):
         tk.Frame(self, height=1, bg=GRIS_BORDE).pack(fill='x')
 
     def _cuerpo(self):
-        cuerpo = tk.Frame(self, bg=GRIS_FONDO, padx=24, pady=16); cuerpo.pack(fill='both', expand=True)
+        cuerpo = tk.Frame(self, bg=GRIS_FONDO, padx=24, pady=12); cuerpo.pack(fill='both', expand=True)
         self.aviso = tk.Label(cuerpo, text='', font=self.f['sub'], bg=GRIS_FONDO, fg=AZUL_OSC, justify='left', anchor='w')
-        self.aviso.pack(fill='x', pady=(0, 10))
-        tarjetas = tk.Frame(cuerpo, bg=GRIS_FONDO); tarjetas.pack(fill='x', pady=(0, 14))
+        self.aviso.pack(fill='x', pady=(0, 8))
+        tarjetas = tk.Frame(cuerpo, bg=GRIS_FONDO); tarjetas.pack(fill='x', pady=(0, 12))
         self.kpi = {}
-        for clave, titulo in [('vencidas', 'Vencidas sin cumplir'), ('plazos', 'Plazos en 60 días'),
-                              ('insumos', 'Insumos por pedir'), ('pendientes', 'Pendientes en 60 días'), ('sin_fecha', 'Sin fecha (por definir)')]:
-            t = tk.Frame(tarjetas, bg=BLANCO, highlightbackground=GRIS_BORDE, highlightthickness=1, padx=14, pady=8)
-            t.pack(side='left', fill='x', expand=True, padx=(0, 8))
-            tk.Label(t, text='—', font=self.f['num'], bg=BLANCO, fg=AZUL_OSC).pack(anchor='w')
-            tk.Label(t, text=titulo, font=self.f['numlbl'], bg=BLANCO, fg=GRIS_SUAVE).pack(anchor='w')
-            self.kpi[clave] = t.winfo_children()[0]
+        self._tarjeta(tarjetas, 'vencidas', 'Vencidas sin cumplir', lambda: self._ir('hoy'))
+        self._tarjeta(tarjetas, 'plazos', 'Plazos en 60 días', lambda: self._ir('plazos'))
+        self._tarjeta(tarjetas, 'insumos', 'Insumos por pedir', lambda: self._ir('insumos'))
+        self._tarjeta(tarjetas, 'sin_archivo', 'Cumplidas sin oficio guardado', lambda: self._ir('cumplidas'))
+        self._tarjeta(tarjetas, 'pct', '% de cumplimiento', lambda: self._ir('responsables'))
         self.nb = ttk.Notebook(cuerpo); self.nb.pack(fill='both', expand=True)
-        self.arb_plazos = self._tabla('Plazos (próximos 60 días)', ['Vence', 'Días', 'Glosa', 'Responsable', 'Entrega', 'Estado', 'Materia'],
+        self.arb_hoy = self._tabla('hoy', 'Qué hacer hoy', ['Acción', 'Vence', 'Días', 'Glosa', 'Responsable', 'Período', 'Estado'],
+                                   [290, 90, 110, 120, 110, 100, 190])
+        self.arb_hoy.bind('<Double-1>', self._doble_hoy)
+        self.arb_plazos = self._tabla('plazos', 'Plazos (60 días)', ['Vence', 'Días', 'Glosa', 'Responsable', 'Entrega', 'Estado', 'Materia'],
                                       [90, 110, 120, 110, 90, 190, 380])
-        self.arb_insumos = self._tabla('Insumos por entregar', ['Pedir antes del', 'Vence', 'Glosa', 'Responsable', 'Entrega', 'Insumos pendientes', 'Materia'],
+        self.arb_insumos = self._tabla('insumos', 'Insumos por entregar', ['Pedir antes del', 'Vence', 'Glosa', 'Responsable', 'Entrega', 'Insumos pendientes', 'Materia'],
                                        [110, 90, 120, 110, 90, 200, 360])
         self.arb_insumos.bind('<Double-1>', self.marcar_insumo_doble)
-        self.arb_pend = self._tabla('Pendientes (próximos 60 días y vencidas)', ['Vence', 'Días', 'Glosa', 'Responsable', 'Entrega', 'Estado', 'Materia'],
+        self.arb_pend = self._tabla('pendientes', 'Pendientes', ['Vence', 'Días', 'Glosa', 'Responsable', 'Entrega', 'Estado', 'Materia'],
                                     [90, 110, 120, 110, 90, 190, 380])
+        self.arb_cump = self._tabla('cumplidas', 'Cumplidas', ['Oficio', 'Fecha', 'Responsable', 'Glosa', 'Período', 'Estado', 'Oficio guardado'],
+                                    [130, 90, 110, 120, 100, 210, 150])
+        self.arb_cump.bind('<Double-1>', self._abrir_oficio)
+        self.arb_resp = self._tabla('responsables', 'Por responsable', ['Responsable', 'Suplente', 'Entregas', 'A tiempo', 'Fuera de plazo',
+                                                                        'Pendientes', 'Vencidas', 'Sin fecha', '% cumplimiento'],
+                                    [130, 150, 90, 90, 120, 110, 100, 100, 130])
 
-    def _tabla(self, titulo, cols, anchos):
+    def _tarjeta(self, parent, clave, titulo, comando):
+        t = tk.Frame(parent, bg=BLANCO, highlightbackground=GRIS_BORDE, highlightthickness=1, padx=14, pady=8, cursor='hand2')
+        t.pack(side='left', fill='x', expand=True, padx=(0, 8))
+        num = tk.Label(t, text='—', font=self.f['num'], bg=BLANCO, fg=AZUL_OSC, cursor='hand2'); num.pack(anchor='w')
+        lbl = tk.Label(t, text=titulo, font=self.f['numlbl'], bg=BLANCO, fg=GRIS_SUAVE, cursor='hand2'); lbl.pack(anchor='w')
+        for w in (t, num, lbl): w.bind('<Button-1>', lambda _e: comando())
+        self.kpi[clave] = num
+
+    def _tabla(self, clave, titulo, cols, anchos):
         pag = tk.Frame(self.nb, bg=BLANCO, padx=8, pady=8)
         self.nb.add(pag, text=titulo)
+        self._tab[clave] = self.nb.index('end') - 1; self._titulo_tab[clave] = titulo
         marco = tk.Frame(pag, bg=BLANCO); marco.pack(fill='both', expand=True)
         arb = ttk.Treeview(marco, columns=cols, show='headings', selectmode='browse')
         sb = ttk.Scrollbar(marco, orient='vertical', command=arb.yview); arb.configure(yscrollcommand=sb.set)
@@ -129,22 +148,33 @@ class ControlGlosas(tk.Tk):
             arb.heading(c, text=c); arb.column(c, width=max(60, round(w * k)), minwidth=60, anchor='w', stretch=True)
         arb.pack(side='left', fill='both', expand=True); sb.pack(side='right', fill='y')
         arb.tag_configure('vencida', background='#f8d7da'); arb.tag_configure('proxima', background='#fff3cd')
+        arb.tag_configure('ok', background='#d1e7dd')
         return arb
 
     def _pie(self):
         pie = tk.Frame(self, bg=GRIS_FONDO, padx=24, pady=8); pie.pack(fill='x', side='bottom')
         self.lbl_pie = tk.Label(pie, text='', font=self.f['chica'], bg=GRIS_FONDO, fg=GRIS_SUAVE)
-        self.lbl_pie.pack(side='top', anchor='w', fill='x', pady=(0, 6))   # descripción en su propia fila
-        # Dos filas de botones: en pantallas con escalado alto no se salen por la derecha
-        fila1 = tk.Frame(pie, bg=GRIS_FONDO); fila1.pack(side='top', fill='x', pady=(0, 4))
+        self.lbl_pie.pack(side='top', anchor='w', fill='x', pady=(0, 6))
+        fila1 = tk.Frame(pie, bg=GRIS_FONDO); fila1.pack(side='top', fill='x', pady=(0, 6))
         fila2 = tk.Frame(pie, bg=GRIS_FONDO); fila2.pack(side='top', fill='x')
-        ttk.Button(fila1, text='Reporte de cumplimiento (HTML)', style='Primario.TButton', command=self.generar_reporte).pack(side='right')
-        ttk.Button(fila1, text='Guardar corte mensual', style='Secundario.TButton', command=self.guardar_corte_mensual).pack(side='right', padx=(0, 8))
-        ttk.Button(fila1, text='Verificar cortes', style='Secundario.TButton', command=self.verificar_cortes).pack(side='right', padx=(0, 8))
-        ttk.Button(fila1, text='Actualizar', style='Secundario.TButton', command=self.recargar).pack(side='right', padx=(0, 8))
-        ttk.Button(fila2, text='Configurar repositorio…', style='Secundario.TButton', command=self.configurar_repositorio).pack(side='right')
-        ttk.Button(fila2, text='Configurar libro…', style='Secundario.TButton', command=self.configurar_libro).pack(side='right', padx=(0, 8))
-        ttk.Button(fila2, text='Actualizar estructura del libro', style='Secundario.TButton', command=self.actualizar_estructura).pack(side='right', padx=(0, 8))
+        tk.Label(fila1, text='Cierre mensual', font=self.f['neg'], bg=GRIS_FONDO, fg=AZUL_OSC, width=16, anchor='w').pack(side='left')
+        ttk.Button(fila1, text='Cierre mensual guiado', style='Primario.TButton', command=self.cierre_mensual).pack(side='left')
+        ttk.Button(fila1, text='Guardar corte de hoy', style='Secundario.TButton', command=self.guardar_corte_mensual).pack(side='left', padx=(8, 0))
+        tk.Label(fila2, text='Reportes', font=self.f['neg'], bg=GRIS_FONDO, fg=AZUL_OSC, width=16, anchor='w').pack(side='left')
+        ttk.Button(fila2, text='Reporte de cumplimiento (HTML)', style='Secundario.TButton', command=self.generar_reporte).pack(side='left')
+        ttk.Button(fila2, text='Recordatorio de insumos…', style='Secundario.TButton', command=self.recordatorio).pack(side='left', padx=(8, 0))
+        ttk.Button(fila2, text='Verificar cortes', style='Secundario.TButton', command=self.verificar_cortes).pack(side='left', padx=(8, 0))
+        menu = tk.Menu(self, tearoff=0)
+        menu.add_command(label='Actualizar', command=self.recargar)
+        menu.add_command(label='Configurar repositorio…', command=self.configurar_repositorio)
+        menu.add_command(label='Configurar libro…', command=self.configurar_libro)
+        menu.add_separator()
+        menu.add_command(label='Actualizar estructura del libro', command=self.actualizar_estructura)
+        cfg = ttk.Button(fila2, text='Configuración ▾', style='Secundario.TButton')
+        cfg.pack(side='right')
+        def desplegar():
+            menu.tk_popup(cfg.winfo_rootx(), cfg.winfo_rooty() + cfg.winfo_height())
+        cfg.configure(command=desplegar)
 
     def _ajustar_ancho(self):
         """Si el contenido pide más ancho que la ventana (pantallas chicas), la ventana se ensancha hasta donde quepa."""
@@ -159,6 +189,10 @@ class ControlGlosas(tk.Tk):
         ancho = max(320, self.winfo_width() - 90)
         self.lbl_pie.configure(wraplength=ancho); self.aviso.configure(wraplength=ancho)
 
+    def _ir(self, clave):
+        self.nb.select(self._tab[clave])
+
+    # ------------------------------------------------------------ acciones de mantenimiento
     def actualizar_estructura(self):
         ruta = CG.ruta_libro()
         if not ruta or not os.path.exists(ruta):
@@ -192,7 +226,7 @@ class ControlGlosas(tk.Tk):
             return
         webbrowser.open(pathlib.Path(ruta).as_uri())
         messagebox.showinfo('Reporte generado', f'Se generó el reporte y se abrió en el navegador.\n\n{ruta}\n\n'
-                            'Puede cambiar la fecha de corte y los filtros dentro del reporte.', parent=self)
+                            'Para guardarlo en PDF: en el navegador, Imprimir → Guardar como PDF.', parent=self)
 
     def verificar_cortes(self):
         ruta = CG.ruta_libro()
@@ -208,10 +242,7 @@ class ControlGlosas(tk.Tk):
         lineas = [f'{c["fecha"]:%d-%m-%Y}: {c["motivo"]}' for c in cortes]
         alterados = [c for c in cortes if c['ok'] is False]
         titulo = 'Cortes con alteraciones' if alterados else 'Cortes verificados'
-        if alterados:
-            messagebox.showwarning(titulo, '\n'.join(lineas), parent=self)
-        else:
-            messagebox.showinfo(titulo, '\n'.join(lineas), parent=self)
+        (messagebox.showwarning if alterados else messagebox.showinfo)(titulo, '\n'.join(lineas), parent=self)
 
     def guardar_corte_mensual(self):
         if not self.datos:
@@ -229,6 +260,102 @@ class ControlGlosas(tk.Tk):
                             f'Corte al {r["fecha"]:%d-%m-%Y}: {r["entregas"]} entregas aplicables, {r["cumplidas"]} cumplidas '
                             f'({pct}), {r["pendientes"]} pendientes y {r["vencidas"]} vencidas sin cumplir.\n\n'
                             'Quedó en las hojas HISTORIAL y CORTES del libro.', parent=self)
+        self.recargar()
+
+    def cierre_mensual(self):
+        """Pasos del cierre: controles, verificación de cortes, corte del mes y reporte. Se puede repetir."""
+        if not self.datos:
+            messagebox.showinfo('Libro no disponible', 'Configure y actualice el libro antes del cierre.', parent=self); return
+        top = tk.Toplevel(self); top.title('Cierre mensual guiado'); top.configure(bg=BLANCO); top.transient(self)
+        cuerpo = tk.Frame(top, bg=BLANCO, padx=22, pady=16); cuerpo.pack(fill='both', expand=True)
+        tk.Label(cuerpo, text='Cierre mensual guiado', font=self.f['titulo'], bg=BLANCO, fg=AZUL_OSC).pack(anchor='w')
+        tk.Label(cuerpo, text='1. Revise los controles.  2. Corrija lo marcado en el libro.  3. Guarde el corte del mes.  '
+                              '4. Genere el reporte y archívelo en la carpeta Reportes.',
+                 font=self.f['sub'], bg=BLANCO, fg=GRIS_SUAVE, wraplength=720, justify='left').pack(anchor='w', pady=(4, 12))
+        lista = tk.Frame(cuerpo, bg=BLANCO); lista.pack(fill='x')
+        botones = tk.Frame(cuerpo, bg=BLANCO); botones.pack(fill='x', pady=(16, 0))
+
+        def linea(nombre, estado, ok, detalle=''):
+            fila = tk.Frame(lista, bg=BLANCO); fila.pack(fill='x', pady=3)
+            tk.Label(fila, text=nombre, font=self.f['normal'], bg=BLANCO, fg=GRIS_TEXTO, width=52, anchor='w').pack(side='left')
+            tk.Label(fila, text=estado, font=self.f['neg'], bg=BLANCO, fg='#198754' if ok else '#b02a37', width=28, anchor='w').pack(side='left')
+            if detalle:
+                tk.Label(lista, text=detalle, font=self.f['chica'], bg=BLANCO, fg=GRIS_SUAVE, wraplength=760, justify='left', anchor='w').pack(fill='x', padx=(0, 0))
+
+        def revisar():
+            for w in lista.winfo_children(): w.destroy()
+            d = self.datos
+            for c in CG.controles_cierre(d):
+                if c['ok']:
+                    linea(c['control'], 'OK', True)
+                else:
+                    ids = c['ids'][:8]
+                    linea(c['control'], f'REVISAR · {c["casos"]} caso(s)', False,
+                          'Entregas: ' + ', '.join(ids) + (' …' if c['casos'] > 8 else ''))
+            try:
+                cortes = CG.verificar_cortes(CG.ruta_libro())
+            except Exception as e:
+                linea('Cortes guardados (huella SHA-256)', 'No se pudo leer', False, f'{type(e).__name__}: {e}')
+            else:
+                alterados = [c for c in cortes if c['ok'] is False]
+                if not cortes:
+                    linea('Cortes guardados (huella SHA-256)', 'Sin cortes todavía', False, 'Guarde el corte del mes al cerrar.')
+                elif alterados:
+                    linea('Cortes guardados (huella SHA-256)', f'REVISAR · {len(alterados)} alterado(s)', False,
+                          'Use "Verificar cortes" para ver cuáles.')
+                else:
+                    linea('Cortes guardados (huella SHA-256)', f'OK · {len(cortes)} corte(s)', True)
+            vencidas = len(self.vista['vencidas']) if self.vista else 0
+            linea('Entregas vencidas sin cumplir (para atención)', str(vencidas), vencidas == 0,
+                  'No bloquea el cierre, pero conviene dejarlas explicadas en la minuta.' if vencidas else '')
+
+        def guardar():
+            self.guardar_corte_mensual(); revisar()
+
+        ttk.Button(botones, text='Revisar de nuevo', style='Secundario.TButton', command=revisar).pack(side='left')
+        ttk.Button(botones, text='Guardar corte de hoy', style='Primario.TButton', command=guardar).pack(side='left', padx=(8, 0))
+        ttk.Button(botones, text='Generar reporte HTML', style='Secundario.TButton', command=self.generar_reporte).pack(side='left', padx=(8, 0))
+        ttk.Button(botones, text='Cerrar', style='Secundario.TButton', command=top.destroy).pack(side='right')
+        revisar()
+
+    def recordatorio(self):
+        """Borrador de recordatorio de insumos por servicio. Se revisa y se envía desde el correo (Outlook)."""
+        if not self.vista or not self.vista['insumos']:
+            messagebox.showinfo('Sin insumos pendientes', 'No hay insumos pendientes para pedir en los próximos 60 días.', parent=self); return
+        servicios = sorted({s for x in self.vista['insumos'] for s in x['faltan']}, key=CG.SERVICIOS_INSUMO.index)
+        top = tk.Toplevel(self); top.title('Recordatorio de insumos'); top.configure(bg=BLANCO); top.transient(self)
+        cuerpo = tk.Frame(top, bg=BLANCO, padx=22, pady=16); cuerpo.pack(fill='both', expand=True)
+        tk.Label(cuerpo, text='Recordatorio de insumos', font=self.f['titulo'], bg=BLANCO, fg=AZUL_OSC).pack(anchor='w')
+        fila = tk.Frame(cuerpo, bg=BLANCO); fila.pack(fill='x', pady=(8, 6))
+        tk.Label(fila, text='Servicio:', font=self.f['neg'], bg=BLANCO, fg=GRIS_TEXTO).pack(side='left')
+        cb = ttk.Combobox(fila, state='readonly', width=16, values=servicios); cb.current(0); cb.pack(side='left', padx=(8, 0))
+        txt = tk.Text(cuerpo, width=84, height=16, font=self.f['normal'], wrap='word', relief='solid', bd=1, padx=8, pady=6)
+        txt.pack(fill='both', expand=True)
+        estado = {'asunto': ''}
+
+        def cargar(_e=None):
+            asunto, cuerpo_txt = CG.texto_recordatorio(self.vista, cb.get())
+            estado['asunto'] = asunto
+            txt.delete('1.0', 'end'); txt.insert('1.0', cuerpo_txt)
+        def texto_actual():
+            return txt.get('1.0', 'end').rstrip()
+        def copiar():
+            top.clipboard_clear(); top.clipboard_append(texto_actual())
+            messagebox.showinfo('Copiado', 'El texto quedó en el portapapeles.', parent=top)
+        def abrir():
+            url = CG.enlace_mailto(estado['asunto'], texto_actual())
+            if len(url) > 1900:
+                copiar()
+                messagebox.showwarning('Texto largo', 'El borrador es demasiado largo para abrirlo directamente en el correo. '
+                                       'Se copió al portapapeles: péguelo en el mensaje.', parent=top)
+                return
+            webbrowser.open(url)
+        cb.bind('<<ComboboxSelected>>', cargar)
+        botones = tk.Frame(cuerpo, bg=BLANCO); botones.pack(fill='x', pady=(12, 0))
+        ttk.Button(botones, text='Cerrar', style='Secundario.TButton', command=top.destroy).pack(side='right')
+        ttk.Button(botones, text='Abrir borrador en el correo', style='Primario.TButton', command=abrir).pack(side='right', padx=(8, 0))
+        ttk.Button(botones, text='Copiar texto', style='Secundario.TButton', command=copiar).pack(side='right', padx=(8, 0))
+        cargar()
 
     def configurar_repositorio(self):
         actual = CG.ruta_repositorio(self.datos) if self.datos else ''
@@ -251,7 +378,7 @@ class ControlGlosas(tk.Tk):
         try:
             CG.cargar(r)
         except CG.ErrorControlGlosas as e:
-            if 'versión anterior' not in str(e):   # un libro de versión 1 se acepta: el botón de estructura lo actualiza
+            if 'versión anterior' not in str(e):   # un libro de versión anterior se acepta: el botón de estructura lo actualiza
                 messagebox.showerror('Libro no válido', str(e), parent=self); return
         except Exception as e:
             messagebox.showerror('Libro no válido', f'{type(e).__name__}: {e}', parent=self)
@@ -271,6 +398,7 @@ class ControlGlosas(tk.Tk):
             self.datos = None
             self.aviso.configure(text=str(e), fg='#b02a37')
             self.lbl_pie.configure(text=f'Versión {VERSION_GLOSAS}')
+            self.lbl_sub.configure(text='Libro no disponible')
             self.btn_ingreso.state(['disabled'])
             return
         except Exception as e:
@@ -280,40 +408,133 @@ class ControlGlosas(tk.Tk):
         self.btn_ingreso.state(['!disabled'])
         self.vista = CG.vista_60_dias(self.datos)
         self._pintar()
-        self.lbl_pie.configure(text=f'Versión {VERSION_GLOSAS} · Libro: {os.path.basename(ruta)} · '
-                                    f'Vista al {_f(self.vista["hoy"])}. Revisión 2027: si la ley trae cambios, se informa al equipo.')
+        try:
+            est = CG.estado_libro(ruta)
+        except Exception:
+            est = {'marca': None, 'corte': None, 'ultimo': None}
+        partes = [f'Libro: {os.path.basename(ruta)}']
+        partes.append(f'Último corte: {_f(est["corte"])}' if est['corte'] else 'Sin cortes guardados')
+        u = est['ultimo']
+        partes.append(f'Último cambio: {_f(u["fecha"])} {u["hora"]} por {u["usuario"]}' if u else 'Sin cambios registrados por el agente')
+        self.lbl_sub.configure(text=' · '.join(partes))
+        self.lbl_pie.configure(text=f'Versión {VERSION_GLOSAS} · Vista al {_f(self.vista["hoy"])} · '
+                                    'Revisión 2027: si la ley trae cambios, se informa al equipo.')
+        if est['marca'] != LIB.ESTRUCTURA:
+            self.aviso.configure(text=f'Este libro tiene la estructura {est["marca"] or "anterior"}. Pulse "Configuración › Actualizar '
+                                      'estructura del libro" (se guarda una copia antes).', fg='#b02a37')
 
     def _pintar(self):
         v, d = self.vista, self.datos
-        self.aviso.configure(text='', fg=AZUL_OSC)
+        hoy = v['hoy']
+        if not d['entregas']:
+            self.aviso.configure(text='El libro no tiene entregas cargadas. Revise la hoja SEGUIMIENTO_2027 o elija otro libro en Configuración.',
+                                 fg=AZUL_OSC)
+        elif self.aviso.cget('fg') != '#b02a37':
+            self.aviso.configure(text='', fg=AZUL_OSC)
+        # Resumen y cumplidas (una sola lectura de los oficios del Repositorio)
+        self.resumen = CG.resumen_responsables(d)
+        exigibles = sum(g['total'] - g['evento'] for g in self.resumen)
+        cumplen = sum(g['atiempo'] + g['fuera'] for g in self.resumen)
+        pct_total = cumplen / exigibles if exigibles else None
+        cumplidas = [e for e in d['entregas'] if e['estado'].startswith('Cumplido')]
+        oficios = {e['id']: CG.oficios_de(d, e) for e in cumplidas}
+        sin_archivo = [e for e in cumplidas if e['responsable'] != 'SUBSE' and not oficios[e['id']]]
+        # Qué hacer hoy: vencidas y pendientes de 15 días, más insumos por pedir
+        ids_reg = set()
+        items = []
+        for e in v['vencidas'] + [e for e in v['pendientes'] if e['vence'] and (e['vence'] - hoy).days <= 15]:
+            if e['id'] in ids_reg: continue
+            ids_reg.add(e['id']); items.append((e['vence'] or hoy, 'reg', e))
+        for x in v['insumos']: items.append((x['plazo'], 'ins', x))
+        items.sort(key=lambda t: t[0])
+
         self.kpi['vencidas'].configure(text=len(v['vencidas']))
         self.kpi['plazos'].configure(text=len(v['plazos']))
         self.kpi['insumos'].configure(text=len(v['insumos']))
-        self.kpi['pendientes'].configure(text=len(v['pendientes']))
-        self.kpi['sin_fecha'].configure(text=v['sin_fecha'])
-        hoy = v['hoy']
+        self.kpi['sin_archivo'].configure(text=len(sin_archivo))
+        self.kpi['pct'].configure(text=f'{pct_total:.1%}' if pct_total is not None else '—')
+        self._fijar_titulo('hoy', len(items))
+        self._fijar_titulo('plazos', len(v['plazos']))
+        self._fijar_titulo('insumos', len(v['insumos']))
+        self._fijar_titulo('pendientes', len(v['pendientes']))
+        self._fijar_titulo('cumplidas', len(cumplidas))
+
         def fila(e):
             comp = d['compromisos'].get(e['id_comp'], {})
-            return [_f(e['vence']), _dias(e['vence'], hoy), e['id_glosa'], e['responsable'], e['periodo'], e['estado'], _corta(e['materia'] or comp.get('materia', ''))]
+            return [_f(e['vence']), _dias(e['vence'], hoy), e['id_glosa'], e['responsable'], e['periodo'], e['estado'],
+                    _corta(e['materia'] or comp.get('materia', ''))]
         def tag(e):
             if e['vence'] and e['vence'] < hoy and not e['estado'].startswith('Cumplido'): return ('vencida',)
             if e['vence'] and (e['vence'] - hoy).days <= 15: return ('proxima',)
             return ()
-        for arb in (self.arb_plazos, self.arb_pend): arb.delete(*arb.get_children())
+        for arb in (self.arb_plazos, self.arb_pend, self.arb_hoy, self.arb_insumos, self.arb_cump, self.arb_resp):
+            arb.delete(*arb.get_children())
         for e in v['plazos']: self.arb_plazos.insert('', 'end', values=fila(e), tags=tag(e))
         for e in v['pendientes']: self.arb_pend.insert('', 'end', values=fila(e), tags=tag(e))
-        self.arb_insumos.delete(*self.arb_insumos.get_children())
+        # Qué hacer hoy
+        self._hoy_idx = {}
+        for _f_, tipo, obj in items:
+            if tipo == 'reg':
+                e = obj
+                accion = 'Registrar oficio' + (' (vencida)' if e['vence'] and e['vence'] < hoy else '')
+                vals = [accion, _f(e['vence']), _dias(e['vence'], hoy), e['id_glosa'], e['responsable'], e['periodo'], e['estado']]
+                etq = tag(e)
+            else:
+                x = obj; e = x['entrega']
+                vals = [f'Pedir a {", ".join(x["faltan"])}', _f(e['vence']), f'antes del {_f(x["plazo"])}', e['id_glosa'],
+                        e['responsable'], e['periodo'], 'Insumo pendiente']
+                etq = ('vencida',) if x['plazo'] < hoy else ('proxima',) if (x['plazo'] - hoy).days <= 15 else ()
+            iid = self.arb_hoy.insert('', 'end', values=vals, tags=etq)
+            self._hoy_idx[iid] = (tipo, obj)
+        # Insumos
         self._insumos_idx = {}
         for x in v['insumos']:
             e = x['entrega']
             iid = self.arb_insumos.insert('', 'end', values=[_f(x['plazo']), _f(e['vence']), e['id_glosa'], e['responsable'], e['periodo'],
-                                                             ', '.join(x['faltan']), _corta(e['materia'])], tags=('vencida',) if x['plazo'] < hoy else ('proxima',) if (x['plazo'] - hoy).days <= 15 else ())
+                                                             ', '.join(x['faltan']), _corta(e['materia'])],
+                                          tags=('vencida',) if x['plazo'] < hoy else ('proxima',) if (x['plazo'] - hoy).days <= 15 else ())
             self._insumos_idx[iid] = x
+        # Cumplidas, con el oficio guardado en el Repositorio
+        self._cump_idx = {}
+        for e in sorted(cumplidas, key=lambda e: e['fecha_oficio'] or datetime.date.min, reverse=True):
+            ofs = oficios[e['id']]
+            if e['responsable'] == 'SUBSE': archivo, etq = 'Correo SUBSE', ()
+            elif ofs: archivo, etq = 'Sí', ('ok',)
+            else: archivo, etq = 'FALTA', ('vencida',)
+            iid = self.arb_cump.insert('', 'end', values=[e['oficio'] or e['uproge'] or '—', _f(e['fecha_oficio']), e['responsable'],
+                                                          e['id_glosa'], e['periodo'], e['estado'], archivo], tags=etq)
+            self._cump_idx[iid] = ofs
+        # Por responsable (semáforo)
+        for g in self.resumen:
+            pct = f'{g["pct"]:.1%}' if g['pct'] is not None else '—'
+            self.arb_resp.insert('', 'end', values=[g['responsable'], g['suplente'] or '—', g['total'], g['atiempo'], g['fuera'],
+                                                    g['pend'], g['venc'], g['sinf'], pct],
+                                 tags=('vencida',) if g['venc'] else ())
+
+    def _fijar_titulo(self, clave, n):
+        self.nb.tab(self._tab[clave], text=f'{self._titulo_tab[clave]} ({n})')
+
+    def _doble_hoy(self, _e):
+        tipo, obj = self._hoy_idx.get(self.arb_hoy.focus(), (None, None))
+        if tipo == 'reg': self.abrir_ingreso(entrega=obj)
+        elif tipo == 'ins': self._marcar_insumo(obj)
+
+    def _abrir_oficio(self, _e):
+        ofs = self._cump_idx.get(self.arb_cump.focus())
+        if not ofs:
+            messagebox.showinfo('Sin oficio guardado', 'Esta entrega no tiene oficio conductor guardado en el Repositorio.', parent=self)
+            return
+        try:
+            if hasattr(os, 'startfile'): os.startfile(ofs[0])
+            else: webbrowser.open(pathlib.Path(ofs[0]).as_uri())
+        except OSError as e:
+            messagebox.showerror('No se pudo abrir', f'{type(e).__name__}: {e}', parent=self)
 
     def marcar_insumo_doble(self, _):
-        sel = self.arb_insumos.focus()
-        x = getattr(self, '_insumos_idx', {}).get(sel)
-        if not x: return
+        x = self._insumos_idx.get(self.arb_insumos.focus())
+        if x: self._marcar_insumo(x)
+
+    def _marcar_insumo(self, x):
         top = tk.Toplevel(self); top.title('Marcar insumo recibido'); top.configure(bg=BLANCO); top.resizable(False, False)
         top.transient(self); top.wait_visibility(); top.grab_set()
         cuerpo = tk.Frame(top, bg=BLANCO, padx=20, pady=16); cuerpo.pack(fill='both')
@@ -330,10 +551,10 @@ class ControlGlosas(tk.Tk):
         ttk.Button(fila, text='Cancelar', style='Secundario.TButton', command=top.destroy).pack(side='right', padx=(8, 0))
         ttk.Button(fila, text='Marcar recibido', style='Primario.TButton', command=guardar).pack(side='right')
 
-    def abrir_ingreso(self):
+    def abrir_ingreso(self, entrega=None):
         if not self.datos:
             messagebox.showinfo('Libro no disponible', 'Configure archivo_control_glosas en config.ini y pulse Actualizar.', parent=self); return
-        IngresoGlosa(self, self.datos, self.recargar)
+        IngresoGlosa(self, self.datos, self.recargar, preseleccion=entrega)
 
     def ir_al_inicio(self):
         self.volver_al_inicio = True; self.destroy()
@@ -347,7 +568,7 @@ class IngresoGlosa(tk.Toplevel):
     - SUBSE: solo la fecha del correo, sin archivos."""
     MODO_INST, MODO_MIN, MODO_SUBSE = 'institucional', 'ministerial', 'subse'
 
-    def __init__(self, padre, datos, al_guardar):
+    def __init__(self, padre, datos, al_guardar, preseleccion=None):
         super().__init__(padre)
         self.title('Ingreso de cumplimiento de Glosas'); self.configure(bg=BLANCO)
         self.resizable(True, True); self.transient(padre)
@@ -413,6 +634,7 @@ class IngresoGlosa(tk.Toplevel):
         self.c['glosa'].bind('<<ComboboxSelected>>', lambda e: self.cambia_glosa())
         self.c['entrega'].bind('<<ComboboxSelected>>', lambda e: self.cambia_entrega())
         self.c['tipo'].set(CG.TIPOS[0]); self.cambia_tipo()
+        if preseleccion is not None: self.preseleccionar(preseleccion)
         self.wait_visibility(); self.grab_set()
 
     # ------------------------------------------------------------ bloques según el tipo
@@ -551,6 +773,21 @@ class IngresoGlosa(tk.Toplevel):
         else:
             self._elegir_servicio_visible(False)
         self._actualizar_modo()
+
+    def preseleccionar(self, e):
+        """Abre el ingreso con la entrega elegida ya seleccionada (desde 'Qué hacer hoy')."""
+        self.c['tipo'].set('Ministerial' if CG.es_ministerial(e) else 'Institucional'); self.cambia_tipo()
+        cap = CG._capitulo_de(e['id_glosa'])
+        etq_cap = next((k for k, v in self.capitulos_map.items() if v == cap), None)
+        if not etq_cap: return
+        self.c['capitulo'].set(etq_cap); self.cambia_capitulo()
+        self.c['programa'].set(e['programa']); self.cambia_programa()
+        etq_glosa = next((k for k, v in self.glosas_map.items() if v == e['id_glosa']), None)
+        if not etq_glosa: return
+        self.c['glosa'].set(etq_glosa); self.cambia_glosa()
+        etq_ent = next((k for k, v in self.entregas_map.items() if v == e['id']), None)
+        if etq_ent:
+            self.c['entrega'].set(etq_ent); self.cambia_entrega()
 
     # ------------------------------------------------------------ acciones
     @staticmethod

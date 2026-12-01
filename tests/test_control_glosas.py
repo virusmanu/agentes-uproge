@@ -1,0 +1,171 @@
+"""Pruebas del control de glosas (versión 2.9).
+
+Ejecutar desde la carpeta del repositorio:
+    python -m unittest discover -s tests -v
+
+Las pruebas de funciones puras siempre corren. Las pruebas de flujo (registrar cumplimiento, insumos, bitácora,
+cortes con huella) necesitan un libro de prueba con la estructura vigente; se indica con la variable de entorno
+CONTROL_GLOSAS_LIBRO_PRUEBA (una copia se trabaja en una carpeta temporal; el libro original no se modifica).
+"""
+import datetime, os, shutil, sys, tempfile, unittest
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(RAIZ, 'programa'))
+import control_glosas_datos as CG          # noqa: E402
+
+HOY = datetime.date(2026, 12, 1)
+
+
+def entrega(**kw):
+    base = {'id': 'E1', 'id_comp': 'C1', 'responsable': 'UPROGE', 'servicio': 'SUBSE', 'id_glosa': '13.03.01 G18',
+            'parte': '', 'nivel': 'Ministerial', 'periodicidad': 'Anual', 'periodo': 'Única', 'paquete': '',
+            'vence': None, 'oficio': '', 'fecha_oficio': None, 'resultado': '', 'insumos': {}, 'uproge': '',
+            'materia': '', 'programa': 'Programa X', 'tipo_reporte': 'Glosa ministerial', 'suplente': '', 'periodo_': ''}
+    base.update(kw)
+    return base
+
+
+class FuncionesPuras(unittest.TestCase):
+    def test_estado_sin_oficio_y_vencimiento(self):
+        self.assertEqual(CG.estado_de(entrega(vence=None), HOY), 'Sin fecha')
+        self.assertEqual(CG.estado_de(entrega(vence=HOY + datetime.timedelta(days=5)), HOY), 'Pendiente')
+        self.assertEqual(CG.estado_de(entrega(vence=HOY - datetime.timedelta(days=1)), HOY), 'Vencido sin cumplir')
+
+    def test_estado_a_tiempo_y_fuera_de_plazo(self):
+        vence = datetime.date(2026, 11, 30)
+        a_tiempo = entrega(vence=vence, fecha_oficio=vence, resultado='Sin observación')
+        fuera = entrega(vence=vence, fecha_oficio=HOY, resultado='Con observación')
+        self.assertEqual(CG.estado_de(a_tiempo, HOY), 'Cumplido sin observación')
+        self.assertEqual(CG.estado_de(fuera, HOY), 'Cumplido fuera de plazo')
+        self.assertEqual(CG.estado_de(entrega(periodo='Por evento'), HOY), 'No aplica (evento no ocurrido)')
+
+    def test_tipo_de_reporte(self):
+        self.assertEqual(CG.tipo_reporte('Articulado 2027'), 'Articulado (pendiente de carga)')
+        self.assertEqual(CG.tipo_reporte('Ministerial'), 'Glosa ministerial')
+        self.assertEqual(CG.tipo_reporte('Institucional'), 'Glosa institucional')
+        self.assertEqual(CG.tipo_reporte('Externo'), 'Externo (Hacienda/DIPRES)')
+        self.assertEqual(CG.tipo_reporte(''), 'Sin clasificar')
+
+    def test_huella_detecta_alteraciones(self):
+        filas = [('E1', 'Pendiente', '2026-12-10'), ('E2', 'Cumplido sin observación', None)]
+        h = CG.huella(filas)
+        self.assertEqual(h, CG.huella([list(f) for f in filas]))
+        self.assertNotEqual(h, CG.huella([('E1', 'Vencido sin cumplir', '2026-12-10'), filas[1]]))
+
+    def test_resumen_por_responsable_cuadra(self):
+        datos = {'entregas': [
+            entrega(id='A', responsable='SAG', estado='Cumplido sin observación', suplente='Juan'),
+            entrega(id='B', responsable='SAG', estado='Pendiente'),
+            entrega(id='C', responsable='SAG', estado='No aplica (evento no ocurrido)'),
+            entrega(id='D', responsable='SAG', estado='Cumplido fuera de plazo'),
+        ]}
+        g = CG.resumen_responsables(datos)[0]
+        self.assertEqual((g['total'], g['atiempo'], g['fuera'], g['pend'], g['evento']), (4, 1, 1, 1, 1))
+        self.assertAlmostEqual(g['pct'], 2 / 3)           # (a tiempo + fuera) / (total - por evento)
+        self.assertEqual(g['suplente'], 'Juan')
+        self.assertEqual(g['total'], g['atiempo'] + g['fuera'] + g['pend'] + g['venc'] + g['sinf'] + g['evento'])
+
+    def test_recordatorio_y_mailto(self):
+        e = entrega(id='E9', responsable='UPROGE', id_glosa='13.03.01 G18', periodo='T1-2027',
+                    vence=datetime.date(2027, 1, 31), insumos={})
+        vista = {'insumos': [{'entrega': e, 'plazo': datetime.date(2027, 1, 16), 'faltan': ['SAG', 'INDAP']}]}
+        asunto, cuerpo = CG.texto_recordatorio(vista, 'SAG', HOY)
+        self.assertIn('SAG', asunto)
+        self.assertIn('13.03.01 G18', cuerpo)
+        self.assertIn('16-01-2027', cuerpo)
+        url = CG.enlace_mailto(asunto, cuerpo)
+        self.assertTrue(url.startswith('mailto:?subject='))
+        self.assertNotIn(' ', url)                          # todo el texto va codificado
+        self.assertIn('%0A', url)                           # saltos de línea codificados
+
+
+class FlujoConLibro(unittest.TestCase):
+    """Usa un libro de prueba con estructura 2.9 (variable CONTROL_GLOSAS_LIBRO_PRUEBA)."""
+
+    @classmethod
+    def setUpClass(cls):
+        origen = os.environ.get('CONTROL_GLOSAS_LIBRO_PRUEBA')
+        if not origen or not os.path.exists(origen):
+            raise unittest.SkipTest('Defina CONTROL_GLOSAS_LIBRO_PRUEBA con un libro de prueba 2.9')
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.libro = os.path.join(self.tmp, 'libro.xlsx')
+        shutil.copy2(os.environ['CONTROL_GLOSAS_LIBRO_PRUEBA'], self.libro)
+        self._respaldos, self._config = CG.RESPALDOS, CG.CONFIG
+        CG.RESPALDOS = os.path.join(self.tmp, 'respaldos')
+        CG.CONFIG = os.path.join(self.tmp, 'sin_config.ini')     # no tocar config.ini del repositorio
+
+    def tearDown(self):
+        CG.RESPALDOS, CG.CONFIG = self._respaldos, self._config
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _pdf(self, nombre='oficio.pdf'):
+        ruta = os.path.join(self.tmp, nombre)
+        with open(ruta, 'wb') as f: f.write(b'%PDF-1.4 prueba')
+        return ruta
+
+    def test_registro_deja_bitacora_y_vincula_oficio(self):
+        d = CG.cargar(self.libro)
+        e = next(x for x in d['entregas'] if x['responsable'] == 'UPROGE' and not x['estado'].startswith('Cumplido')
+                 and x['periodo'] != 'Por evento')
+        filas_antes = _filas_bitacora(self.libro)
+        CG.registrar(d, e['id'], 'Cumplido sin observación', datetime.date(2026, 12, 1), oficio_uproge='ORD 999',
+                     conductor=self._pdf())
+        # Una fila por campo cambiado: N° UPROGE, fecha, resultado y N° de oficio del servicio (vacío en ministerial)
+        self.assertEqual(_filas_bitacora(self.libro), filas_antes + 4)
+        d2 = CG.cargar(self.libro)
+        e2 = next(x for x in d2['entregas'] if x['id'] == e['id'])
+        self.assertTrue(e2['estado'].startswith('Cumplido'))
+        self.assertEqual(len(CG.oficios_de(d2, e2)), 1)                    # el oficio queda vinculado
+        self.assertNotIn(e2['id'], [x['id'] for x in CG.cumplidas_sin_archivo(d2)])
+
+    def test_bitacora_guarda_valor_anterior_y_nuevo(self):
+        d = CG.cargar(self.libro)
+        e = next(x for x in d['entregas'] if x['responsable'] == 'UPROGE' and not x['estado'].startswith('Cumplido')
+                 and x['periodo'] != 'Por evento')
+        CG.registrar(d, e['id'], 'Cumplido sin observación', datetime.date(2026, 12, 1), oficio_uproge='ORD 777',
+                     conductor=self._pdf('a.pdf'))
+        import openpyxl
+        ws = openpyxl.load_workbook(self.libro)[CG.BITACORA]
+        valores = [[c for c in r] for r in ws.iter_rows(min_row=6, values_only=True) if r[4] == e['id']]
+        campos = {r[5]: r for r in valores}
+        self.assertIn('N° oficio UPROGE', campos)
+        self.assertEqual(campos['N° oficio UPROGE'][7], 'ORD 777')
+
+    def test_corte_con_huella_y_alteracion_detectada(self):
+        d = CG.cargar(self.libro)
+        fecha = datetime.date(2030, 1, 1)                 # fecha libre: el libro de prueba puede tener otros cortes
+        CG.guardar_corte(d, hoy=fecha)
+        ok = [c for c in CG.verificar_cortes(self.libro) if c['fecha'] == fecha]
+        self.assertTrue(ok and ok[0]['ok'] is True)
+        import openpyxl
+        wb = openpyxl.load_workbook(self.libro)
+        ws = wb[CG.BITACORA]
+        ws_h = wb['HISTORIAL']
+        for r in ws_h.iter_rows(min_row=6):
+            if r[0].value is not None and hasattr(r[0].value, 'date') and r[0].value.date() == fecha:
+                r[7].value = 'Alterado a mano'; break
+        wb.save(self.libro)
+        alt = [c for c in CG.verificar_cortes(self.libro) if c['fecha'] == fecha]
+        self.assertTrue(alt and alt[0]['ok'] is False)
+        self.assertGreaterEqual(ws.max_row, 6)
+
+    def test_insumo_con_archivo(self):
+        d = CG.cargar(self.libro)
+        e = next(x for x in d['entregas'] if x['responsable'] == 'UPROGE' and x['periodo'] != 'Por evento')
+        archivo = self._pdf('insumo.pdf')
+        r = CG.registrar_insumo(d, e['id'], 'SAG', HOY, archivo=archivo)
+        self.assertTrue(r['archivo'] and os.path.exists(r['archivo']))
+        self.assertIn('Insumo - SAG', os.path.basename(r['archivo']))
+
+
+def _filas_bitacora(ruta):
+    import openpyxl
+    ws = openpyxl.load_workbook(ruta)[CG.BITACORA] if CG.BITACORA in openpyxl.load_workbook(ruta).sheetnames else None
+    if ws is None: return 0
+    return sum(1 for r in ws.iter_rows(min_row=6, values_only=True) if r[0])
+
+
+if __name__ == '__main__':
+    unittest.main()

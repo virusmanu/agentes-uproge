@@ -1,428 +1,473 @@
 [
- {
-  "version": "2.8",
-  "fecha": "01-12-2026",
-  "tipo": "Mayor",
-  "criticidad": "Alta",
-  "resumen": "Control de glosas: cuadratura y controles de integridad, cumplimiento a tiempo y fuera de plazo, trazabilidad por fila, cortes con huella, alertas y reporte HTML con fecha de corte.",
-  "cambios": [
-   {
+  {
+    "version": "2.9",
+    "fecha": "01-12-2026",
+    "tipo": "Mayor",
     "criticidad": "Crítica",
-    "texto": "Control de Glosas: el INFORME tiene columna Cuadratura en cada tabla (debe decir OK) y un bloque de controles de integridad (fechas de oficio posteriores a hoy, entregas sin programa, cumplidas sin N° de oficio)"
-   },
-   {
-    "criticidad": "Crítica",
-    "texto": "Cumplidas separadas en \"a tiempo\" y \"fuera de plazo\"; ambas cuentan como cumplimiento. % = (a tiempo + fuera de plazo) / entregas exigibles (sin \"Por evento\")"
-   },
-   {
+    "resumen": "Control de glosas: bitácora de cambios, protección de fórmulas, pantalla rediseñada, cierre mensual guiado, oficios vinculados, semáforo por responsable, recordatorios y pruebas automáticas.",
+    "cambios": [
+      {
+        "criticidad": "Crítica",
+        "texto": "Control de Glosas: BITACORA registra cada cambio del agente (fecha, hora, usuario, campo, valor anterior y nuevo). Solo agrega filas; no se borra"
+      },
+      {
+        "criticidad": "Crítica",
+        "texto": "Control de Glosas: protección de hojas sin contraseña. En SEGUIMIENTO_2027 solo son editables las celdas de dato; las fórmulas quedan bloqueadas. INFORME, BD_GLOSAS, DETALLE_ALERTAS, HISTORIAL, CORTES y BITACORA también protegidas"
+      },
+      {
+        "criticidad": "Crítica",
+        "texto": "Control de Glosas: pantalla principal rediseñada. Tarjetas que llevan a cada pestaña, 'Qué hacer hoy' con doble clic para registrar la entrega ya seleccionada, barra con último corte y último cambio, botones agrupados por cierre, reportes y configuración"
+      },
+      {
+        "criticidad": "Alta",
+        "texto": "Control de Glosas: cierre mensual guiado (controles, verificación de cortes, guardar corte y reporte) en una sola ventana"
+      },
+      {
+        "criticidad": "Alta",
+        "texto": "Control de Glosas: pestaña Cumplidas con el oficio guardado en el Repositorio; doble clic abre el PDF; marca FALTA cuando no hay oficio. Nuevo control 'cumplidas sin oficio guardado'"
+      },
+      {
+        "criticidad": "Alta",
+        "texto": "Control de Glosas: pestaña Por responsable (semáforo) con responsable suplente; columna AH de SEGUIMIENTO_2027 para el suplente"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Control de Glosas: recordatorio de insumos pendientes por servicio, como borrador que se abre en el correo predeterminado (Outlook) para revisar antes de enviar"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Control de Glosas: columna auxiliar de alertas (AG) oculta; ninguna letra de la ventana queda bajo 10 pt"
+      },
+      {
+        "criticidad": "Baja",
+        "texto": "Pruebas automáticas del control de glosas en la carpeta tests (python -m unittest discover -s tests)"
+      }
+    ]
+  },
+  {
+    "version": "2.8",
+    "fecha": "01-12-2026",
+    "tipo": "Mayor",
     "criticidad": "Alta",
-    "texto": "Trazabilidad por fila: SEGUIMIENTO_2027 registra la fecha y hora de la última modificación y quién la hizo (columnas AD y AE)"
-   },
-   {
-    "criticidad": "Alta",
-    "texto": "Uso compartido (SharePoint): el agente avisa si otra persona está usando el libro y no escribe a la vez; si el libro está abierto en Excel, lo informa"
-   },
-   {
-    "criticidad": "Alta",
-    "texto": "Cortes con huella SHA-256 (ID, estado y vencimiento) y usuario; el botón \"Verificar cortes\" avisa si un corte fue alterado"
-   },
-   {
-    "criticidad": "Alta",
-    "texto": "DETALLE_ALERTAS: lista automática de entregas vencidas, urgentes y próximas, con responsable, programa y N° de oficio"
-   },
-   {
-    "criticidad": "Alta",
-    "texto": "Reporte de cumplimiento (HTML): avance por tipo de reporte (articulado pendiente, glosa ministerial, glosa institucional, externo), servicio, programa y período, con fecha de corte que se compara con las fechas de oficio. Se abre en el navegador y funciona sin internet"
-   },
-   {
+    "resumen": "Control de glosas: cuadratura y controles de integridad, cumplimiento a tiempo y fuera de plazo, trazabilidad por fila, cortes con huella, alertas y reporte HTML con fecha de corte.",
+    "cambios": [
+      {
+        "criticidad": "Crítica",
+        "texto": "Control de Glosas: el INFORME tiene columna Cuadratura en cada tabla (debe decir OK) y un bloque de controles de integridad (fechas de oficio posteriores a hoy, entregas sin programa, cumplidas sin N° de oficio)"
+      },
+      {
+        "criticidad": "Crítica",
+        "texto": "Cumplidas separadas en \"a tiempo\" y \"fuera de plazo\"; ambas cuentan como cumplimiento. % = (a tiempo + fuera de plazo) / entregas exigibles (sin \"Por evento\")"
+      },
+      {
+        "criticidad": "Alta",
+        "texto": "Trazabilidad por fila: SEGUIMIENTO_2027 registra la fecha y hora de la última modificación y quién la hizo (columnas AD y AE)"
+      },
+      {
+        "criticidad": "Alta",
+        "texto": "Uso compartido (SharePoint): el agente avisa si otra persona está usando el libro y no escribe a la vez; si el libro está abierto en Excel, lo informa"
+      },
+      {
+        "criticidad": "Alta",
+        "texto": "Cortes con huella SHA-256 (ID, estado y vencimiento) y usuario; el botón \"Verificar cortes\" avisa si un corte fue alterado"
+      },
+      {
+        "criticidad": "Alta",
+        "texto": "DETALLE_ALERTAS: lista automática de entregas vencidas, urgentes y próximas, con responsable, programa y N° de oficio"
+      },
+      {
+        "criticidad": "Alta",
+        "texto": "Reporte de cumplimiento (HTML): avance por tipo de reporte (articulado pendiente, glosa ministerial, glosa institucional, externo), servicio, programa y período, con fecha de corte que se compara con las fechas de oficio. Se abre en el navegador y funciona sin internet"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "INFORME por tipo de reporte, servicio y programa, además de responsable y período; BD_GLOSAS con programa y última modificación para Power BI"
+      },
+      {
+        "criticidad": "Baja",
+        "texto": "Botones de la ventana en dos filas para que quepan en pantallas con escalado alto"
+      },
+      {
+        "criticidad": "Baja",
+        "texto": "Corregido: aplicar la estructura del libro dos veces duplicaba la hoja BD_GLOSAS; ahora es idempotente"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Reporte HTML: al elegir un servicio, el selector de programas y la tabla por programa muestran solo los programas de ese servicio"
+      }
+    ]
+  },
+  {
+    "version": "2.7b",
+    "fecha": "01-12-2026",
+    "tipo": "Menor",
     "criticidad": "Media",
-    "texto": "INFORME por tipo de reporte, servicio y programa, además de responsable y período; BD_GLOSAS con programa y última modificación para Power BI"
-   },
-   {
-    "criticidad": "Baja",
-    "texto": "Botones de la ventana en dos filas para que quepan en pantallas con escalado alto"
-   },
-   {
-    "criticidad": "Baja",
-    "texto": "Corregido: aplicar la estructura del libro dos veces duplicaba la hoja BD_GLOSAS; ahora es idempotente"
-   },
-   {
+    "resumen": "Ventanas adaptables a la resolución de la pantalla (fuentes y tamaño) y redimensionables; el formulario de Ingreso con desplazamiento.",
+    "cambios": [
+      {
+        "criticidad": "Media",
+        "texto": "Las ventanas se ajustan a la resolución y al tamaño de la pantalla: la fuente y la altura de las filas escalan según el alto de la pantalla, y ninguna ventana nace más grande que la pantalla"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Ventanas redimensionables: el Control de Glosas y el Informe de Ejecución se pueden agrandar o reducir hasta un tamaño mínimo; el formulario de Ingreso de cumplimiento tiene barra de desplazamiento"
+      },
+      {
+        "criticidad": "Baja",
+        "texto": "Control de Glosas: la ventana toma el ancho del contenido (sin cortar botones) y la descripción del pie ya no empuja los botones fuera de la vista"
+      },
+      {
+        "criticidad": "Baja",
+        "texto": "Ingreso de cumplimiento de Glosas: los botones Guardar y Cerrar quedan fijos al pie, y la ventana se ajusta para no quedar tapada por la barra de tareas"
+      }
+    ]
+  },
+  {
+    "version": "2.7",
+    "fecha": "01-12-2026",
+    "tipo": "Menor",
     "criticidad": "Media",
-    "texto": "Reporte HTML: al elegir un servicio, el selector de programas y la tabla por programa muestran solo los programas de ese servicio"
-   }
-  ]
- },
- {
-  "version": "2.7b",
-  "fecha": "01-12-2026",
-  "tipo": "Menor",
-  "criticidad": "Media",
-  "resumen": "Ventanas adaptables a la resolución de la pantalla (fuentes y tamaño) y redimensionables; el formulario de Ingreso con desplazamiento.",
-  "cambios": [
-   {
-    "criticidad": "Media",
-    "texto": "Las ventanas se ajustan a la resolución y al tamaño de la pantalla: la fuente y la altura de las filas escalan según el alto de la pantalla, y ninguna ventana nace más grande que la pantalla"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "Ventanas redimensionables: el Control de Glosas y el Informe de Ejecución se pueden agrandar o reducir hasta un tamaño mínimo; el formulario de Ingreso de cumplimiento tiene barra de desplazamiento"
-   },
-   {
+    "resumen": "Control de Glosas: estado calculado, insumos con fecha, hojas de informe (INFORME, BD_GLOSAS) y cortes mensuales; el libro se actualiza con un botón, sin borrar datos.",
+    "cambios": [
+      {
+        "criticidad": "Crítica",
+        "texto": "Control de Glosas: la columna Estado ya no se digita. Se calcula con el N° y la fecha del oficio, el vencimiento y el Resultado de la revisión (nueva columna AC: Sin / Con observación), así que no hay estados mal escritos que descuadren los conteos"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Insumos de servicios: al recibirse se guarda la fecha del correo como fecha real (antes era texto). Pendiente, Recibido y No aplica quedan normalizados"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Libro de glosas: nueva hoja BD_GLOSAS, una fila por entrega y con encabezados en la fila 5, lista para conectar Power BI"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Libro de glosas: nueva hoja INFORME con selector de período: cumplimiento por responsable, insumos por servicio, por tipo de gestión y por período"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Control de Glosas: botón \"Guardar corte mensual\" que guarda una foto del estado de todas las entregas en las hojas HISTORIAL y CORTES, para ver la evolución mes a mes"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Control de Glosas: botón \"Actualizar estructura del libro\" que lleva un libro de la versión anterior a la nueva estructura sin borrar datos (antes guarda una copia de respaldo)"
+      },
+      {
+        "criticidad": "Baja",
+        "texto": "Los rangos de las fórmulas del libro llegan hasta la fila 2000 para admitir entregas nuevas"
+      }
+    ]
+  },
+  {
+    "version": "2.6b",
+    "fecha": "01-12-2026",
+    "tipo": "Menor",
     "criticidad": "Baja",
-    "texto": "Control de Glosas: la ventana toma el ancho del contenido (sin cortar botones) y la descripción del pie ya no empuja los botones fuera de la vista"
-   },
-   {
-    "criticidad": "Baja",
-    "texto": "Ingreso de cumplimiento de Glosas: los botones Guardar y Cerrar quedan fijos al pie, y la ventana se ajusta para no quedar tapada por la barra de tareas"
-   }
-  ]
- },
- {
-  "version": "2.7",
-  "fecha": "01-12-2026",
-  "tipo": "Menor",
-  "criticidad": "Media",
-  "resumen": "Control de Glosas: estado calculado, insumos con fecha, hojas de informe (INFORME, BD_GLOSAS) y cortes mensuales; el libro se actualiza con un botón, sin borrar datos.",
-  "cambios": [
-   {
+    "resumen": "Corrección del historial de versiones, que no mostraba su contenido al abrirlo desde la bienvenida.",
+    "cambios": [
+      {
+        "criticidad": "Baja",
+        "texto": "El historial de versiones muestra sus entradas al abrirse desde la bienvenida."
+      }
+    ]
+  },
+  {
+    "version": "2.6",
+    "fecha": "01-12-2026",
+    "tipo": "Menor",
+    "criticidad": "Media",
+    "resumen": "Control y Seguimiento Glosas (Partida 13) y ajustes de la bienvenida: los botones Actualizar e Historial de versiones pasan a la ventana de bienvenida.",
+    "cambios": [
+      {
+        "criticidad": "Media",
+        "texto": "Nuevo agente \"Control y Seguimiento Glosas\": plazos, insumos y pendientes de 60 días; ingreso del cumplimiento por glosa con oficio conductor y anexos en el Repositorio."
+      },
+      {
+        "criticidad": "Baja",
+        "texto": "Botones Actualizaciones e Historial de versiones retirados de la ventana del Informe de Ejecución; quedan en la bienvenida como botones pequeños."
+      }
+    ]
+  },
+  {
+    "version": "2.1",
+    "fecha": "18-11-2026",
+    "tipo": "Menor",
+    "criticidad": "Media",
+    "resumen": "Agrega el Reporte Mensualizado pedido por el Subsecretario para 2027: la ejecución mes a mes de Ingresos y Gastos, con el formato del reporte Power BI \"Estado de Ejecución Presupuestaria\" y el avance medido contra el presupuesto vigente, en HTML. Se genera con un botón después del consolidado, a partir de los consolidados de cada mes. Incluye los ajustes posteriores a la 2.0 (mapa sin internet y botón Generar Dashboard).",
+    "cambios": [
+      {
+        "criticidad": "Media",
+        "texto": "Reporte Mensualizado (botón \"Reporte Mensualizado\"): estado de ejecución de Ingresos y Gastos mes a mes, con el formato del reporte Power BI \"Estado de Ejecución Presupuestaria\" (tarjetas, tabla Subtítulo > Ítem > Asignación, devengo mensual por servicio, % de cumplimiento por periodo, devengo y presupuesto por periodo e indicador circular), en un solo archivo HTML que funciona sin internet. El % de cumplimiento se calcula sobre el presupuesto vigente"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "El reporte arma la serie con los consolidados de cada mes ya guardados en las carpetas (oficial publicado o, si no hay, el del agente) y muestra cuál se usó en cada mes; si falta un mes lo avisa antes de generar y lo marca \"s/i\""
+      },
+      {
+        "criticidad": "Baja",
+        "texto": "Botones de resultado en dos filas (los informes HTML y \"Aprobar y publicar…\" en la segunda) y pie de la ventana más compacto: con la ventana en su tamaño mínimo ya no quedan botones fuera de la vista"
+      },
+      {
+        "criticidad": "Baja",
+        "texto": "Mapa del dashboard sin internet (límites regionales dentro del archivo) y corrección del botón \"Generar Dashboard\", publicadas como ajustes de la 2.0"
+      }
+    ]
+  },
+  {
+    "version": "2.0",
+    "fecha": "18-11-2026",
+    "tipo": "Mayor",
     "criticidad": "Crítica",
-    "texto": "Control de Glosas: la columna Estado ya no se digita. Se calcula con el N° y la fecha del oficio, el vencimiento y el Resultado de la revisión (nueva columna AC: Sin / Con observación), así que no hay estados mal escritos que descuadren los conteos"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "Insumos de servicios: al recibirse se guarda la fecha del correo como fecha real (antes era texto). Pendiente, Recibido y No aplica quedan normalizados"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "Libro de glosas: nueva hoja BD_GLOSAS, una fila por entrega y con encabezados en la fila 5, lista para conectar Power BI"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "Libro de glosas: nueva hoja INFORME con selector de período: cumplimiento por responsable, insumos por servicio, por tipo de gestión y por período"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "Control de Glosas: botón \"Guardar corte mensual\" que guarda una foto del estado de todas las entregas en las hojas HISTORIAL y CORTES, para ver la evolución mes a mes"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "Control de Glosas: botón \"Actualizar estructura del libro\" que lleva un libro de la versión anterior a la nueva estructura sin borrar datos (antes guarda una copia de respaldo)"
-   },
-   {
-    "criticidad": "Baja",
-    "texto": "Los rangos de las fórmulas del libro llegan hasta la fila 2000 para admitir entregas nuevas"
-   }
-  ]
- },
- {
-  "version": "2.6b",
-  "fecha": "01-12-2026",
-  "tipo": "Menor",
-  "criticidad": "Baja",
-  "resumen": "Corrección del historial de versiones, que no mostraba su contenido al abrirlo desde la bienvenida.",
-  "cambios": [
-   {
-    "criticidad": "Baja",
-    "texto": "El historial de versiones muestra sus entradas al abrirse desde la bienvenida."
-   }
-  ]
- },
- {
-  "version": "2.6",
-  "fecha": "01-12-2026",
-  "tipo": "Menor",
-  "criticidad": "Media",
-  "resumen": "Control y Seguimiento Glosas (Partida 13) y ajustes de la bienvenida: los botones Actualizar e Historial de versiones pasan a la ventana de bienvenida.",
-  "cambios": [
-   {
-    "criticidad": "Media",
-    "texto": "Nuevo agente \"Control y Seguimiento Glosas\": plazos, insumos y pendientes de 60 días; ingreso del cumplimiento por glosa con oficio conductor y anexos en el Repositorio."
-   },
-   {
-    "criticidad": "Baja",
-    "texto": "Botones Actualizaciones e Historial de versiones retirados de la ventana del Informe de Ejecución; quedan en la bienvenida como botones pequeños."
-   }
-  ]
- },
- {
-  "version": "2.1",
-  "fecha": "18-11-2026",
-  "tipo": "Menor",
-  "criticidad": "Media",
-  "resumen": "Agrega el Reporte Mensualizado pedido por el Subsecretario para 2027: la ejecución mes a mes de Ingresos y Gastos, con el formato del reporte Power BI \"Estado de Ejecución Presupuestaria\" y el avance medido contra el presupuesto vigente, en HTML. Se genera con un botón después del consolidado, a partir de los consolidados de cada mes. Incluye los ajustes posteriores a la 2.0 (mapa sin internet y botón Generar Dashboard).",
-  "cambios": [
-   {
-    "criticidad": "Media",
-    "texto": "Reporte Mensualizado (botón \"Reporte Mensualizado\"): estado de ejecución de Ingresos y Gastos mes a mes, con el formato del reporte Power BI \"Estado de Ejecución Presupuestaria\" (tarjetas, tabla Subtítulo > Ítem > Asignación, devengo mensual por servicio, % de cumplimiento por periodo, devengo y presupuesto por periodo e indicador circular), en un solo archivo HTML que funciona sin internet. El % de cumplimiento se calcula sobre el presupuesto vigente"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "El reporte arma la serie con los consolidados de cada mes ya guardados en las carpetas (oficial publicado o, si no hay, el del agente) y muestra cuál se usó en cada mes; si falta un mes lo avisa antes de generar y lo marca \"s/i\""
-   },
-   {
-    "criticidad": "Baja",
-    "texto": "Botones de resultado en dos filas (los informes HTML y \"Aprobar y publicar…\" en la segunda) y pie de la ventana más compacto: con la ventana en su tamaño mínimo ya no quedan botones fuera de la vista"
-   },
-   {
-    "criticidad": "Baja",
-    "texto": "Mapa del dashboard sin internet (límites regionales dentro del archivo) y corrección del botón \"Generar Dashboard\", publicadas como ajustes de la 2.0"
-   }
-  ]
- },
- {
-  "version": "2.0",
-  "fecha": "18-11-2026",
-  "tipo": "Mayor",
-  "criticidad": "Crítica",
-  "resumen": "Versión para el informe oficial: el agente publica el consolidado que lee Power BI con doble control, sus actualizaciones vienen firmadas digitalmente y el Catálogo Maestro y la bitácora quedan protegidos. Agrega el dashboard HTML del informe, una base histórica local y el Panel de análisis (ficha por asignación, comparador entre meses y decretos). Incluye todo lo de la 1.7. Se instala y actualiza con el paquete .zip, como hasta ahora.",
-  "cambios": [
-   {
+    "resumen": "Versión para el informe oficial: el agente publica el consolidado que lee Power BI con doble control, sus actualizaciones vienen firmadas digitalmente y el Catálogo Maestro y la bitácora quedan protegidos. Agrega el dashboard HTML del informe, una base histórica local y el Panel de análisis (ficha por asignación, comparador entre meses y decretos). Incluye todo lo de la 1.7. Se instala y actualiza con el paquete .zip, como hasta ahora.",
+    "cambios": [
+      {
+        "criticidad": "Crítica",
+        "texto": "Publicación del consolidado oficial con doble control (botón \"Aprobar y publicar…\"): el consolidado del agente pasa a ser el archivo que lee Power BI solo si lo aprueba una persona distinta de quien lo generó, sin rojos pendientes y sin cambios en sus cifras desde que se generó. Nunca reemplaza un consolidado oficial hecho fuera del agente"
+      },
+      {
+        "criticidad": "Crítica",
+        "texto": "Actualizaciones firmadas digitalmente: desde GitHub solo se instalan versiones con firma válida de UPROGE; un .zip sin firma pide confirmación y uno con firma inválida o archivos alterados se rechaza"
+      },
+      {
+        "criticidad": "Crítica",
+        "texto": "Catálogo protegido: si el Catálogo Maestro cambió fuera del agente, al generar se informa qué cambió (hoja y filas), se respalda la versión y queda en la bitácora"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Dashboard HTML (botón \"Generar Dashboard\"): las seis páginas del informe Power BI en un solo archivo .html, con los mismos colores, filtros, tablas y gráficos, para abrir en el navegador o enviar por correo"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Bitácora encadenada: cada fila lleva una huella que depende de la anterior; el agente avisa si alguien la modificó a mano. Nueva hoja Publicaciones"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Base histórica local con cada corte y sus decretos, que se reconstruye desde las carpetas de los meses"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Panel de análisis: ficha por asignación con su serie mensual, comparador entre meses y tablero de decretos con la fecha aplicada"
+      },
+      {
+        "criticidad": "Baja",
+        "texto": "Botones nuevos: Generar Dashboard, Aprobar y publicar…, Panel de análisis; mensaje claro si la hoja Regiones del catálogo trae un código de región no numérico"
+      }
+    ]
+  },
+  {
+    "version": "1.7",
+    "fecha": "18-11-2026",
+    "tipo": "Mayor",
     "criticidad": "Crítica",
-    "texto": "Publicación del consolidado oficial con doble control (botón \"Aprobar y publicar…\"): el consolidado del agente pasa a ser el archivo que lee Power BI solo si lo aprueba una persona distinta de quien lo generó, sin rojos pendientes y sin cambios en sus cifras desde que se generó. Nunca reemplaza un consolidado oficial hecho fuera del agente"
-   },
-   {
-    "criticidad": "Crítica",
-    "texto": "Actualizaciones firmadas digitalmente: desde GitHub solo se instalan versiones con firma válida de UPROGE; un .zip sin firma pide confirmación y uno con firma inválida o archivos alterados se rechaza"
-   },
-   {
-    "criticidad": "Crítica",
-    "texto": "Catálogo protegido: si el Catálogo Maestro cambió fuera del agente, al generar se informa qué cambió (hoja y filas), se respalda la versión y queda en la bitácora"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "Dashboard HTML (botón \"Generar Dashboard\"): las seis páginas del informe Power BI en un solo archivo .html, con los mismos colores, filtros, tablas y gráficos, para abrir en el navegador o enviar por correo"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "Bitácora encadenada: cada fila lleva una huella que depende de la anterior; el agente avisa si alguien la modificó a mano. Nueva hoja Publicaciones"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "Base histórica local con cada corte y sus decretos, que se reconstruye desde las carpetas de los meses"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "Panel de análisis: ficha por asignación con su serie mensual, comparador entre meses y tablero de decretos con la fecha aplicada"
-   },
-   {
-    "criticidad": "Baja",
-    "texto": "Botones nuevos: Generar Dashboard, Aprobar y publicar…, Panel de análisis; mensaje claro si la hoja Regiones del catálogo trae un código de región no numérico"
-   }
-  ]
- },
- {
-  "version": "1.7",
-  "fecha": "18-11-2026",
-  "tipo": "Mayor",
-  "criticidad": "Crítica",
-  "resumen": "Actualización mayor de precisión del motor. Corrige la ubicación de la ejecución de los ítems sin asignaciones (asignación \"000\") y agrega la validación del corte: contrato de entrada, cuadratura punta a punta al peso, motor sombra, coherencia de decretos y transferencias entre servicios, contrato de salida para Power BI, revisión del .pbix del mes, trazabilidad fila a fila y huella del corte. Cada cambio se clasifica por criticidad.",
-  "cambios": [
-   {
-    "criticidad": "Crítica",
-    "texto": "Asignaciones \"000\" (ítems que el servicio no abre en asignaciones): la ejecución vuelve a quedar en la misma línea que su presupuesto vigente, igual que el consolidado oficial. Corrige el detalle por ítem de la tabla de Presupuesto Consolidado en Power BI"
-   },
-   {
-    "criticidad": "Crítica",
-    "texto": "Cuadratura punta a punta al peso: requerimiento, compromiso y devengo contra los informes brutos, y presupuesto ley y vigente contra las planillas, por servicio, tipo, programa y subtítulo"
-   },
-   {
-    "criticidad": "Crítica",
-    "texto": "Motor sombra: un segundo cálculo de la ejecución, directo desde los informes brutos, debe coincidir con el consolidado por programa y subtítulo"
-   },
-   {
-    "criticidad": "Crítica",
-    "texto": "Coherencia entre servicios: alerta en rojo si un decreto queda dentro del vigente en un servicio y fuera en otro, o si una transferencia intrapartida no cuadra con el ingreso del servicio que la recibe"
-   },
-   {
-    "criticidad": "Crítica",
-    "texto": "Contrato de entrada: detecta montos con fórmula sin calcular en las planillas, montos no numéricos o columnas faltantes en los informes, filas repetidas y presupuestos no balanceados (gastos distinto de ingresos)"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "Contrato de salida para Power BI: columnas, tipos, nombres únicos por código, regiones, valores que usan los filtros del informe y comparación con el consolidado del mes anterior"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "Revisión del informe Power BI (.pbix) del mes, solo lectura: títulos con el mes y año, umbrales del semáforo de avance (mes/12) y filtros que no encuentran su valor en los datos"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "Los rojos de la validación pasan a la pestaña Revisión y, como los demás, bloquean la hoja de control hasta corregirlos o explicarlos"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "Trazabilidad fila a fila: cada fila del consolidado indica el informe y la fila de origen; cada fila de las planillas indica la fecha aplicada al decreto y si quedó dentro del vigente"
-   },
-   {
-    "criticidad": "Media",
-    "texto": "Huella del corte: con los mismos insumos, corte y versión, el consolidado debe ser idéntico; si no lo es, se marca en rojo"
-   },
-   {
-    "criticidad": "Baja",
-    "texto": "Nueva pestaña Validación con el semáforo del corte y nuevo archivo \"MINAGRI Validación a <mes> <año>.xlsx\""
-   },
-   {
-    "criticidad": "Baja",
-    "texto": "Historial de versiones y novedades con la criticidad de cada cambio: rojo (crítica), amarillo (media) y verde (baja)"
-   }
-  ]
- },
- {
-  "version": "1.6i",
-  "fecha": "18-11-2026",
-  "tipo": "Beta",
-  "resumen": "Corrección de la ventana Historial de versiones en Mac: los botones Cerrar y Abrir el historial completo (PDF) no respondían cuando la ventana se abría con otra ventana activa (por ejemplo, desde Actualizaciones). En Mac, si un archivo no se puede abrir se muestra el motivo, y cualquier error de la ventana se muestra y queda registrado en respaldos/errores.log. Incluye el manual nuevo de la 1.6j.",
-  "criticidad": "Baja"
- },
- {
-  "version": "1.6j",
-  "fecha": "18-11-2026",
-  "tipo": "Beta",
-  "resumen": "Manual de usuario rehecho a fondo, con guía rápida del mes, explicación de cada paso, 19 imágenes actualizadas de la versión 1.6, problemas frecuentes y glosario. Ajustes menores de la ventana: pestañas con nombres que se leen completos, botones de Ideas Fuerza siempre visibles y marcas por servicio correctas cuando hay un informe duplicado.",
-  "criticidad": "Baja"
- },
- {
-  "version": "1.6",
-  "fecha": "18-11-2026",
-  "tipo": "Mayor",
-  "resumen": "Actualización mayor que reúne las betas 1.5j a 1.5g y agrega: revisión previa de los insumos antes de generar (los errores impiden generar); una ventana para agregar al Catálogo Maestro lo que el mes trae y el catálogo no tiene, con respaldo y opción de catálogo compartido; control de decretos de la carpeta de PDF que faltan en las planillas; Ideas Fuerza y resumen ejecutivo en Word con formato de minuta; bitácora de generaciones con huella digital de los insumos; asistente de cambio de año; aviso cuando llegan los 12 informes; y pruebas automáticas que vuelven a generar septiembre y octubre antes de publicar. Las cifras del consolidado no cambian.",
-  "criticidad": "Crítica"
- },
- {
-  "version": "1.5g",
-  "fecha": "18-11-2026",
-  "tipo": "Beta",
-  "resumen": "Revisión simplificada: solo quedan las incidencias con impacto cuantitativo o cualitativo en el informe (cuadratura del devengo, devengo sin presupuesto vigente, devengo menor que el mes anterior, transferencias intrapartida descuadradas y decretos cuya fecha cambia el vigente del mes). Ya no se revisan avances cercanos o sobre el vigente, glosas, saltos del mes ni asignaciones sin ejecución: en octubre 2026, de 44 alertas a 5. Incluye la primera versión de prueba para macOS con Apple Silicon. El actualizador consulta la API de GitHub (una versión recién publicada aparece de inmediato) y el aviso al iniciar funciona también en macOS. El Catálogo Maestro incorpora el nombre de las asignaciones \"000\" (ítems no abiertos en asignaciones, como 2601000 Devoluciones).",
-  "criticidad": "Media"
- },
- {
-  "version": "1.5h",
-  "fecha": "18-11-2026",
-  "tipo": "Beta",
-  "resumen": "Fechas de decretos según toma de razón. El agente lee el PDF de cada decreto en DIPRES (o en una carpeta local) y, si el decreto está identificado, aplica la fecha de toma de razón a todos los servicios por igual. Si no está identificado en DIPRES (en trámite de toma de razón o aún no publicado) se mantiene con la fecha de la planilla del servicio: ningún decreto se descarta. La hoja Decretos del archivo de revisión deja la trazabilidad de cada fecha aplicada. Las planillas de Presupuesto Vigente no se modifican. Desde esta versión las correcciones se numeran como betas acumulativas de la 1.5 (letras de la j a la a) hasta la 1.6.",
-  "criticidad": "Crítica"
- },
- {
-  "version": "1.5i",
-  "fecha": "18-11-2026",
-  "tipo": "Beta",
-  "resumen": "Los gastos excedibles por ley salen en amarillo (excedible por regularizar) y no bloquean la hoja de control; la lista está en Reglas de revisión.xlsx, hoja Excedibles.",
-  "criticidad": "Media"
- },
- {
-  "version": "1.5j",
-  "fecha": "17-11-2026",
-  "tipo": "Beta",
-  "resumen": "Revisión del consolidado con semáforo y hoja de control.",
-  "detalle": [
-   "Controles sobre el devengado: cuadratura con el informe bruto, devengo sobre el vigente, devengo menor que el mes anterior, saltos del mes, asignaciones sin ejecución y glosas.",
-   "Controles de la Partida: decretos con fechas distintas entre planillas y transferencias de SUBSE a INDAP y SAG que no cuadran con lo que reciben.",
-   "Los rojos se corrigen en el origen o se aceptan con un comentario; la hoja de control para la jefatura se exporta solo sin rojos sin explicar.",
-   "La revisión se guarda en archivos aparte: el consolidado que lee Power BI y el Catálogo Maestro no se tocan.",
-   "Umbrales ajustables en Reglas de revisión.xlsx."
-  ],
-  "criticidad": "Media"
- },
- {
-  "version": "1.5",
-  "fecha": "17-11-2026",
-  "tipo": "Menor",
-  "resumen": "El botón Historial de versiones muestra este resumen en una ventana, en vez de abrir el PDF.",
-  "criticidad": "Baja"
- },
- {
-  "version": "1.4",
-  "fecha": "17-11-2026",
-  "tipo": "Menor",
-  "resumen": "Regiones de CONAF corregidas y buscadas por código C.F.",
-  "detalle": [
-   "Se corrigieron en el Catálogo Maestro 12 oficinas de CONAF que tenían la región corrida una fila (por ejemplo, Oficina Central quedaba en Metropolitana). Los totales no cambian; sí la distribución regional.",
-   "La región de CONAF se busca primero por el código C.F. y después por el nombre de la oficina.",
-   "Avisos nuevos: código y nombre con regiones distintas, C.F. nuevo sin código, Oficina Central fuera de Nivel Central y catálogo antiguo sin códigos.",
-   "Las fechas de corte escritas como texto (DD-MM-AAAA) se leen correctamente.",
-   "El catálogo corregido llega con el zip interno; desde GitHub llega solo el programa."
-  ],
-  "criticidad": "Crítica"
- },
- {
-  "version": "1.3.1",
-  "fecha": "17-11-2026",
-  "tipo": "Corrección",
-  "resumen": "Las actualizaciones se buscan en el archivo version.json del repositorio de GitHub.",
-  "criticidad": "Media"
- },
- {
-  "version": "1.3",
-  "fecha": "17-11-2026",
-  "tipo": "Menor",
-  "resumen": "Actualizaciones desde GitHub.",
-  "detalle": [
-   "Al abrir, la bienvenida revisa github.com/virusmanu/agentes-uproge y, si hay una versión más nueva, muestra el aviso Ver e instalar.",
-   "Botón Buscar en GitHub en Actualizaciones y búsqueda en GitHub desde 5_ACTUALIZAR_AGENTE.bat.",
-   "Antes de instalar se verifica que el archivo descargado sea la versión anunciada.",
-   "En GitHub va solo el programa: sin Catálogo Maestro, manual ni historial."
-  ],
-  "criticidad": "Media"
- },
- {
-  "version": "1.2",
-  "fecha": "17-11-2026",
-  "tipo": "Menor",
-  "resumen": "Ventana de bienvenida multipropósito con el logo del Ministerio.",
-  "detalle": [
-   "Bienvenida \"Ministerio de Agricultura - UPROGE · Agentes de Apoyo a la Gestión\" con un botón por agente; el primero es Ejecución Presupuestaria - Power BI.",
-   "Botón ‹ Inicio en el agente para volver a la bienvenida.",
-   "Si una planilla de Presupuesto Vigente trae las columnas de código vacías (fórmulas sin calcular), el código se toma del nombre y se informa en Avisos.",
-   "Acceso directo renombrado a Agentes UPROGE."
-  ],
-  "criticidad": "Baja"
- },
- {
-  "version": "1.1",
-  "fecha": "17-11-2026",
-  "tipo": "Menor",
-  "resumen": "Actualizaciones desde el mismo programa.",
-  "detalle": [
-   "Botón Actualizaciones: instala desde un .zip, muestra novedades y permite volver a una versión anterior.",
-   "Respaldo automático de la versión anterior en la carpeta respaldos.",
-   "Se conservan siempre config.ini y el Catálogo Maestro.",
-   "5_ACTUALIZAR_AGENTE.bat para la consola."
-  ],
-  "criticidad": "Media"
- },
- {
-  "version": "1.0.1",
-  "fecha": "17-11-2026",
-  "tipo": "Corrección",
-  "resumen": "El borrador de Ideas Fuerza ya no se detiene con filas sin Subtítulo; se informan en Avisos.",
-  "criticidad": "Media"
- },
- {
-  "version": "1.0",
-  "fecha": "17-11-2026",
-  "tipo": "Mayor",
-  "resumen": "Versión gráfica, junto a la de consola.",
-  "detalle": [
-   "Ventana en tres pasos: elegir el mes, fecha de corte de decretos (con Sugerir fecha) y Generar consolidado.",
-   "Resultado en pestañas: ejecución por servicio, avisos, comparación con el consolidado oficial y registro.",
-   "Botones para abrir el Excel, ver y copiar las Ideas Fuerza, abrir la carpeta del mes y configurar carpetas.",
-   "Colores del Kit Digital gob.cl y acceso directo en el Escritorio.",
-   "La consola se mantiene: ambas versiones usan el mismo proceso y dan el mismo resultado."
-  ],
-  "criticidad": "Media"
- },
- {
-  "version": "0.10",
-  "fecha": "17-11-2026",
-  "tipo": "Menor",
-  "resumen": "Borrador de Ideas Fuerza redactado desde las cifras, comparado con el mes anterior y el año anterior, con marcadores [Completar] para lo cualitativo.",
-  "criticidad": "Media"
- },
- {
-  "version": "0.x",
-  "fecha": "17-11-2026",
-  "tipo": "Prueba",
-  "resumen": "Prueba preliminar: motor que lee los informes de SIGFE II y del ERP de CONAF, Catálogo Maestro único y consolidado con las hojas que lee Power BI.",
-  "criticidad": "Crítica"
- }
+    "resumen": "Actualización mayor de precisión del motor. Corrige la ubicación de la ejecución de los ítems sin asignaciones (asignación \"000\") y agrega la validación del corte: contrato de entrada, cuadratura punta a punta al peso, motor sombra, coherencia de decretos y transferencias entre servicios, contrato de salida para Power BI, revisión del .pbix del mes, trazabilidad fila a fila y huella del corte. Cada cambio se clasifica por criticidad.",
+    "cambios": [
+      {
+        "criticidad": "Crítica",
+        "texto": "Asignaciones \"000\" (ítems que el servicio no abre en asignaciones): la ejecución vuelve a quedar en la misma línea que su presupuesto vigente, igual que el consolidado oficial. Corrige el detalle por ítem de la tabla de Presupuesto Consolidado en Power BI"
+      },
+      {
+        "criticidad": "Crítica",
+        "texto": "Cuadratura punta a punta al peso: requerimiento, compromiso y devengo contra los informes brutos, y presupuesto ley y vigente contra las planillas, por servicio, tipo, programa y subtítulo"
+      },
+      {
+        "criticidad": "Crítica",
+        "texto": "Motor sombra: un segundo cálculo de la ejecución, directo desde los informes brutos, debe coincidir con el consolidado por programa y subtítulo"
+      },
+      {
+        "criticidad": "Crítica",
+        "texto": "Coherencia entre servicios: alerta en rojo si un decreto queda dentro del vigente en un servicio y fuera en otro, o si una transferencia intrapartida no cuadra con el ingreso del servicio que la recibe"
+      },
+      {
+        "criticidad": "Crítica",
+        "texto": "Contrato de entrada: detecta montos con fórmula sin calcular en las planillas, montos no numéricos o columnas faltantes en los informes, filas repetidas y presupuestos no balanceados (gastos distinto de ingresos)"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Contrato de salida para Power BI: columnas, tipos, nombres únicos por código, regiones, valores que usan los filtros del informe y comparación con el consolidado del mes anterior"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Revisión del informe Power BI (.pbix) del mes, solo lectura: títulos con el mes y año, umbrales del semáforo de avance (mes/12) y filtros que no encuentran su valor en los datos"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Los rojos de la validación pasan a la pestaña Revisión y, como los demás, bloquean la hoja de control hasta corregirlos o explicarlos"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Trazabilidad fila a fila: cada fila del consolidado indica el informe y la fila de origen; cada fila de las planillas indica la fecha aplicada al decreto y si quedó dentro del vigente"
+      },
+      {
+        "criticidad": "Media",
+        "texto": "Huella del corte: con los mismos insumos, corte y versión, el consolidado debe ser idéntico; si no lo es, se marca en rojo"
+      },
+      {
+        "criticidad": "Baja",
+        "texto": "Nueva pestaña Validación con el semáforo del corte y nuevo archivo \"MINAGRI Validación a <mes> <año>.xlsx\""
+      },
+      {
+        "criticidad": "Baja",
+        "texto": "Historial de versiones y novedades con la criticidad de cada cambio: rojo (crítica), amarillo (media) y verde (baja)"
+      }
+    ]
+  },
+  {
+    "version": "1.6i",
+    "fecha": "18-11-2026",
+    "tipo": "Beta",
+    "resumen": "Corrección de la ventana Historial de versiones en Mac: los botones Cerrar y Abrir el historial completo (PDF) no respondían cuando la ventana se abría con otra ventana activa (por ejemplo, desde Actualizaciones). En Mac, si un archivo no se puede abrir se muestra el motivo, y cualquier error de la ventana se muestra y queda registrado en respaldos/errores.log. Incluye el manual nuevo de la 1.6j.",
+    "criticidad": "Baja"
+  },
+  {
+    "version": "1.6j",
+    "fecha": "18-11-2026",
+    "tipo": "Beta",
+    "resumen": "Manual de usuario rehecho a fondo, con guía rápida del mes, explicación de cada paso, 19 imágenes actualizadas de la versión 1.6, problemas frecuentes y glosario. Ajustes menores de la ventana: pestañas con nombres que se leen completos, botones de Ideas Fuerza siempre visibles y marcas por servicio correctas cuando hay un informe duplicado.",
+    "criticidad": "Baja"
+  },
+  {
+    "version": "1.6",
+    "fecha": "18-11-2026",
+    "tipo": "Mayor",
+    "resumen": "Actualización mayor que reúne las betas 1.5j a 1.5g y agrega: revisión previa de los insumos antes de generar (los errores impiden generar); una ventana para agregar al Catálogo Maestro lo que el mes trae y el catálogo no tiene, con respaldo y opción de catálogo compartido; control de decretos de la carpeta de PDF que faltan en las planillas; Ideas Fuerza y resumen ejecutivo en Word con formato de minuta; bitácora de generaciones con huella digital de los insumos; asistente de cambio de año; aviso cuando llegan los 12 informes; y pruebas automáticas que vuelven a generar septiembre y octubre antes de publicar. Las cifras del consolidado no cambian.",
+    "criticidad": "Crítica"
+  },
+  {
+    "version": "1.5g",
+    "fecha": "18-11-2026",
+    "tipo": "Beta",
+    "resumen": "Revisión simplificada: solo quedan las incidencias con impacto cuantitativo o cualitativo en el informe (cuadratura del devengo, devengo sin presupuesto vigente, devengo menor que el mes anterior, transferencias intrapartida descuadradas y decretos cuya fecha cambia el vigente del mes). Ya no se revisan avances cercanos o sobre el vigente, glosas, saltos del mes ni asignaciones sin ejecución: en octubre 2026, de 44 alertas a 5. Incluye la primera versión de prueba para macOS con Apple Silicon. El actualizador consulta la API de GitHub (una versión recién publicada aparece de inmediato) y el aviso al iniciar funciona también en macOS. El Catálogo Maestro incorpora el nombre de las asignaciones \"000\" (ítems no abiertos en asignaciones, como 2601000 Devoluciones).",
+    "criticidad": "Media"
+  },
+  {
+    "version": "1.5h",
+    "fecha": "18-11-2026",
+    "tipo": "Beta",
+    "resumen": "Fechas de decretos según toma de razón. El agente lee el PDF de cada decreto en DIPRES (o en una carpeta local) y, si el decreto está identificado, aplica la fecha de toma de razón a todos los servicios por igual. Si no está identificado en DIPRES (en trámite de toma de razón o aún no publicado) se mantiene con la fecha de la planilla del servicio: ningún decreto se descarta. La hoja Decretos del archivo de revisión deja la trazabilidad de cada fecha aplicada. Las planillas de Presupuesto Vigente no se modifican. Desde esta versión las correcciones se numeran como betas acumulativas de la 1.5 (letras de la j a la a) hasta la 1.6.",
+    "criticidad": "Crítica"
+  },
+  {
+    "version": "1.5i",
+    "fecha": "18-11-2026",
+    "tipo": "Beta",
+    "resumen": "Los gastos excedibles por ley salen en amarillo (excedible por regularizar) y no bloquean la hoja de control; la lista está en Reglas de revisión.xlsx, hoja Excedibles.",
+    "criticidad": "Media"
+  },
+  {
+    "version": "1.5j",
+    "fecha": "17-11-2026",
+    "tipo": "Beta",
+    "resumen": "Revisión del consolidado con semáforo y hoja de control.",
+    "detalle": [
+      "Controles sobre el devengado: cuadratura con el informe bruto, devengo sobre el vigente, devengo menor que el mes anterior, saltos del mes, asignaciones sin ejecución y glosas.",
+      "Controles de la Partida: decretos con fechas distintas entre planillas y transferencias de SUBSE a INDAP y SAG que no cuadran con lo que reciben.",
+      "Los rojos se corrigen en el origen o se aceptan con un comentario; la hoja de control para la jefatura se exporta solo sin rojos sin explicar.",
+      "La revisión se guarda en archivos aparte: el consolidado que lee Power BI y el Catálogo Maestro no se tocan.",
+      "Umbrales ajustables en Reglas de revisión.xlsx."
+    ],
+    "criticidad": "Media"
+  },
+  {
+    "version": "1.5",
+    "fecha": "17-11-2026",
+    "tipo": "Menor",
+    "resumen": "El botón Historial de versiones muestra este resumen en una ventana, en vez de abrir el PDF.",
+    "criticidad": "Baja"
+  },
+  {
+    "version": "1.4",
+    "fecha": "17-11-2026",
+    "tipo": "Menor",
+    "resumen": "Regiones de CONAF corregidas y buscadas por código C.F.",
+    "detalle": [
+      "Se corrigieron en el Catálogo Maestro 12 oficinas de CONAF que tenían la región corrida una fila (por ejemplo, Oficina Central quedaba en Metropolitana). Los totales no cambian; sí la distribución regional.",
+      "La región de CONAF se busca primero por el código C.F. y después por el nombre de la oficina.",
+      "Avisos nuevos: código y nombre con regiones distintas, C.F. nuevo sin código, Oficina Central fuera de Nivel Central y catálogo antiguo sin códigos.",
+      "Las fechas de corte escritas como texto (DD-MM-AAAA) se leen correctamente.",
+      "El catálogo corregido llega con el zip interno; desde GitHub llega solo el programa."
+    ],
+    "criticidad": "Crítica"
+  },
+  {
+    "version": "1.3.1",
+    "fecha": "17-11-2026",
+    "tipo": "Corrección",
+    "resumen": "Las actualizaciones se buscan en el archivo version.json del repositorio de GitHub.",
+    "criticidad": "Media"
+  },
+  {
+    "version": "1.3",
+    "fecha": "17-11-2026",
+    "tipo": "Menor",
+    "resumen": "Actualizaciones desde GitHub.",
+    "detalle": [
+      "Al abrir, la bienvenida revisa github.com/virusmanu/agentes-uproge y, si hay una versión más nueva, muestra el aviso Ver e instalar.",
+      "Botón Buscar en GitHub en Actualizaciones y búsqueda en GitHub desde 5_ACTUALIZAR_AGENTE.bat.",
+      "Antes de instalar se verifica que el archivo descargado sea la versión anunciada.",
+      "En GitHub va solo el programa: sin Catálogo Maestro, manual ni historial."
+    ],
+    "criticidad": "Media"
+  },
+  {
+    "version": "1.2",
+    "fecha": "17-11-2026",
+    "tipo": "Menor",
+    "resumen": "Ventana de bienvenida multipropósito con el logo del Ministerio.",
+    "detalle": [
+      "Bienvenida \"Ministerio de Agricultura - UPROGE · Agentes de Apoyo a la Gestión\" con un botón por agente; el primero es Ejecución Presupuestaria - Power BI.",
+      "Botón ‹ Inicio en el agente para volver a la bienvenida.",
+      "Si una planilla de Presupuesto Vigente trae las columnas de código vacías (fórmulas sin calcular), el código se toma del nombre y se informa en Avisos.",
+      "Acceso directo renombrado a Agentes UPROGE."
+    ],
+    "criticidad": "Baja"
+  },
+  {
+    "version": "1.1",
+    "fecha": "17-11-2026",
+    "tipo": "Menor",
+    "resumen": "Actualizaciones desde el mismo programa.",
+    "detalle": [
+      "Botón Actualizaciones: instala desde un .zip, muestra novedades y permite volver a una versión anterior.",
+      "Respaldo automático de la versión anterior en la carpeta respaldos.",
+      "Se conservan siempre config.ini y el Catálogo Maestro.",
+      "5_ACTUALIZAR_AGENTE.bat para la consola."
+    ],
+    "criticidad": "Media"
+  },
+  {
+    "version": "1.0.1",
+    "fecha": "17-11-2026",
+    "tipo": "Corrección",
+    "resumen": "El borrador de Ideas Fuerza ya no se detiene con filas sin Subtítulo; se informan en Avisos.",
+    "criticidad": "Media"
+  },
+  {
+    "version": "1.0",
+    "fecha": "17-11-2026",
+    "tipo": "Mayor",
+    "resumen": "Versión gráfica, junto a la de consola.",
+    "detalle": [
+      "Ventana en tres pasos: elegir el mes, fecha de corte de decretos (con Sugerir fecha) y Generar consolidado.",
+      "Resultado en pestañas: ejecución por servicio, avisos, comparación con el consolidado oficial y registro.",
+      "Botones para abrir el Excel, ver y copiar las Ideas Fuerza, abrir la carpeta del mes y configurar carpetas.",
+      "Colores del Kit Digital gob.cl y acceso directo en el Escritorio.",
+      "La consola se mantiene: ambas versiones usan el mismo proceso y dan el mismo resultado."
+    ],
+    "criticidad": "Media"
+  },
+  {
+    "version": "0.10",
+    "fecha": "17-11-2026",
+    "tipo": "Menor",
+    "resumen": "Borrador de Ideas Fuerza redactado desde las cifras, comparado con el mes anterior y el año anterior, con marcadores [Completar] para lo cualitativo.",
+    "criticidad": "Media"
+  },
+  {
+    "version": "0.x",
+    "fecha": "17-11-2026",
+    "tipo": "Prueba",
+    "resumen": "Prueba preliminar: motor que lee los informes de SIGFE II y del ERP de CONAF, Catálogo Maestro único y consolidado con las hojas que lee Power BI.",
+    "criticidad": "Crítica"
+  }
 ]

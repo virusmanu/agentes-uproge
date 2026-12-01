@@ -51,7 +51,7 @@ def es_v2(wb):
             and wb['SEGUIMIENTO_2027'].cell(5, COL_AC).value == RESULTADO_HDR)
 
 
-ESTRUCTURA = '2.8'
+ESTRUCTURA = '2.9'
 MARCA_ESTRUCTURA = 'Versión de la estructura del libro'
 
 
@@ -71,8 +71,8 @@ def _escribir_marca(wb):
     ws.cell(fila, 3, ESTRUCTURA).font = _f(size=8, color='808080')
 
 
-def es_v28(wb):
-    """Libro con la estructura de la versión 2.8 (trazabilidad, alertas, cortes con huella, controles del informe)."""
+def es_actual(wb):
+    """Libro con la estructura vigente (2.9): bitácora, responsable suplente y hojas protegidas."""
     return ('DETALLE_ALERTAS' in wb.sheetnames and 'SEGUIMIENTO_2027' in wb.sheetnames
             and marca_estructura(wb) == ESTRUCTURA)
 
@@ -429,10 +429,20 @@ def _leeme(wb):
         for c in fila:
             if isinstance(c.value, str) and 'cambiar Estado' in c.value:
                 c.value = c.value.replace('y cambiar Estado.', 'y registrar el oficio, la fecha y el resultado. El Estado se calcula solo.')
-    if any(isinstance(c.value, str) and 'Versión 2.8' in c.value for c in ws['A']):
+    if any(isinstance(c.value, str) and 'Versión 2.9' in c.value for c in ws['A']):
         return
     r = ws.max_row + 2
     lineas = [
+        ('H', 'Versión 2.9: cambios de estructura'),
+        ('', '• BITACORA: registro de todos los cambios que hace el agente (quién, cuándo, valor anterior y nuevo). Solo agrega filas; no se borra.'),
+        ('', '• Protección de hojas SIN contraseña: SEGUIMIENTO_2027 solo deja editar las celdas de dato; las fórmulas quedan bloqueadas. INFORME, BD_GLOSAS, DETALLE_ALERTAS, HISTORIAL, CORTES y BITACORA están protegidas.'),
+        ('', '• Para agregar una entrega nueva: Revisar > Desproteger hoja (SEGUIMIENTO_2027), copie las fórmulas de L, P, Q, AF y AG de la fila anterior, y vuelva a proteger.'),
+        ('', '• SEGUIMIENTO_2027, columna AH: responsable suplente (texto libre). El reporte por responsable lo muestra.'),
+        ('', '• Columna AG (orden de alertas) oculta: es auxiliar de DETALLE_ALERTAS.'),
+        ('', '• El agente calcula el cumplimiento como antes; la protección evita borrar fórmulas por error, no impide el acceso.'),
+    ]
+    if not any(isinstance(c.value, str) and 'Versión 2.8' in c.value for c in ws['A']):
+        lineas += [
         ('H', 'Versión 2.8: cambios de estructura'),
         ('', '• INFORME: tablas por responsable, tipo de reporte (articulado, glosa ministerial, glosa institucional), servicio, programa y período. Cada tabla tiene columna Cuadratura: debe decir OK.'),
         ('', '• Cumplidas se separan en "a tiempo" y "fuera de plazo"; ambas cuentan como cumplimiento. % = (a tiempo + fuera de plazo) / entregas exigibles (sin "Por evento").'),
@@ -453,6 +463,55 @@ def _leeme(wb):
         c = ws.cell(row=r, column=1, value=texto)
         c.alignment = Alignment(wrap_text=True, vertical='top')
         c.font = _f(bold=True, size=11, color=AZUL) if tipo == 'H' else _f()
+
+
+def _crear_bitacora(wb):
+    if CG.BITACORA in wb.sheetnames: return wb[CG.BITACORA]
+    ws = wb.create_sheet(CG.BITACORA)
+    _titulo(ws, 'Bitácora de cambios (solo agregado)',
+            'Cada cambio que hace el agente queda aquí: quién, cuándo, valor anterior y valor nuevo. No se borra ni se edita.')
+    cols = ['Fecha', 'Hora', 'Usuario', 'Acción', 'ID entrega', 'Campo', 'Valor anterior', 'Valor nuevo', 'Nota']
+    _encabezado(ws, 5, cols, [12, 8, 16, 32, 12, 28, 26, 26, 60])
+    ws.freeze_panes = 'A6'
+    return ws
+
+
+def _suplente_v29(wb, ultima):
+    """Columna AH 'Responsable suplente' (texto libre, lo digita UPROGE)."""
+    ws = wb['SEGUIMIENTO_2027']
+    estilo = ws.cell(5, COL_AB)
+    h = ws.cell(5, CG.COL_SUPLENTE, 'Responsable suplente')
+    h.fill, h.font, h.alignment, h.border = copy(estilo.fill), copy(estilo.font), copy(estilo.alignment), copy(estilo.border)
+    ws.column_dimensions[get_column_letter(CG.COL_SUPLENTE)].width = 22
+    for r in range(6, max(ultima, 6) + 1):
+        c = ws.cell(r, CG.COL_SUPLENTE); c.fill = INP; c.font = _f(); c.border = BORDE
+
+
+def _proteger(wb, ultima):
+    """Protección de hojas SIN contraseña: protege contra errores al escribir sobre fórmulas, no contra usuarios
+    decididos. Quedan editables las celdas de dato de SEGUIMIENTO_2027 (no las fórmulas), la celda del período
+    en INFORME, y las hojas de COMPROMISOS, CATALOGO_GLOSAS y PARAMETROS (que mantiene UPROGE)."""
+    from openpyxl.styles import Protection
+    ws = wb['SEGUIMIENTO_2027']
+    for r in range(1, FIN + 1):
+        for c in range(1, CG.COL_SUPLENTE + 1):
+            cel = ws.cell(r, c)
+            es_formula = isinstance(cel.value, str) and cel.value.startswith('=')
+            cel.protection = Protection(locked=(r < 6 or es_formula))
+    _proteger_hoja(ws, filtro=True)
+    _proteger_hoja(wb['INFORME'])
+    wb['INFORME']['B5'].protection = Protection(locked=False)
+    for nombre in ('BD_GLOSAS', 'DETALLE_ALERTAS', 'HISTORIAL', 'CORTES', CG.BITACORA):
+        if nombre in wb.sheetnames:
+            _proteger_hoja(wb[nombre], filtro=nombre == 'BD_GLOSAS')
+
+
+def _proteger_hoja(ws, filtro=False):
+    ws.protection.sheet = True
+    ws.protection.formatColumns = False
+    ws.protection.formatRows = False
+    ws.protection.autoFilter = not filtro        # filtrar sí; con filtro activo se permite a propósito
+    ws.protection.sort = True
 
 
 def aplicar_estructura(wb):
@@ -516,10 +575,15 @@ def aplicar_estructura(wb):
     _crear_bd(wb, ultima)
     _crear_alertas(wb)
     _crear_informe(wb, periodos, _programas_de(wb, ultima))
+    # Versión 2.9: bitácora, responsable suplente, auxiliares ocultos y hojas protegidas
+    _crear_bitacora(wb)
+    _suplente_v29(wb, ultima)
+    wb['SEGUIMIENTO_2027'].column_dimensions[COL_AUX_SEG].hidden = True
     _escribir_marca(wb)
     _leeme(wb)
+    _proteger(wb, ultima)
     orden = ['LEEME', 'RESUMEN', 'INFORME', 'DETALLE_ALERTAS', 'COMPROMISOS', 'SEGUIMIENTO_2027', 'BD_GLOSAS', 'CORTES',
-             'HISTORIAL', 'CALENDARIO', 'HITOS_CONTROL', 'CATALOGO_GLOSAS', 'PARAMETROS']
+             'HISTORIAL', 'BITACORA', 'CALENDARIO', 'HITOS_CONTROL', 'CATALOGO_GLOSAS', 'PARAMETROS']
     wb._sheets = [wb[n] for n in orden if n in wb.sheetnames] + [s for s in wb.worksheets if s.title not in orden]
     wb.calculation.fullCalcOnLoad = True
     return stats
@@ -533,7 +597,7 @@ def actualizar_libro(ruta):
         wb = openpyxl.load_workbook(ruta)
     except PermissionError:
         raise CG.ErrorControlGlosas('El libro está abierto en Excel. Ciérrelo y vuelva a intentar.')
-    if es_v28(wb):
+    if es_actual(wb):
         return None
     for hoja in ('SEGUIMIENTO_2027', 'COMPROMISOS', 'CATALOGO_GLOSAS', 'PARAMETROS'):
         if hoja not in wb.sheetnames:

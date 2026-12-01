@@ -13,8 +13,9 @@ Reglas:
 - SUBSE recibe sus respuestas por correo: se registra solo la fecha del correo, sin N° de oficio.
 """
 import os, re, shutil, datetime, configparser, contextlib, getpass, hashlib, json
+from openpyxl.styles import Font
 
-VERSION_AGENTE = '2.8'
+VERSION_AGENTE = '2.9'
 MOD_HDR, QUIEN_HDR = 'Última modificación', 'Modificado por'
 COL_MOD, COL_QUIEN = 30, 31                    # SEGUIMIENTO_2027, columnas AD y AE
 TIPOS_REPORTE = ['Articulado (pendiente de carga)', 'Glosa ministerial', 'Glosa institucional', 'Externo (Hacienda/DIPRES)']
@@ -28,6 +29,10 @@ HOY_DIAS_VISTA = 60
 SERVICIOS_INSUMO = ['SUBSE', 'ODEPA', 'INDAP', 'SAG', 'CONAF', 'CNR']
 ESTADOS_CUMPLIDO = ['Cumplido sin observación', 'Cumplido con observación', 'Cumplido fuera de plazo']
 TIPOS = ['Ministerial', 'Institucional']
+COL_SUPLENTE = 34                              # SEGUIMIENTO_2027, columna AH (2.9)
+BITACORA = 'BITACORA'
+CAMPOS_BITACORA = {13: 'N° oficio del servicio', 14: 'Fecha del oficio', 24: 'N° oficio UPROGE', 29: 'Resultado de la revisión'}
+CAMPOS_BITACORA.update({18 + i: f'Insumo {s}' for i, s in enumerate(SERVICIOS_INSUMO)})
 
 
 class ErrorControlGlosas(Exception):
@@ -203,7 +208,7 @@ def cargar(ruta):
             'periodo': _txt(r[8]), 'paquete': _txt(r[9]), 'vence': _fecha(r[10]),
             'oficio': _txt(r[12]), 'fecha_oficio': _fecha(r[13]), 'resultado': _txt(r[28]),
             'insumos': {s: r[17 + i] for i, s in enumerate(SERVICIOS_INSUMO)},
-            'uproge': _txt(r[23]), 'materia': _txt(r[26]),
+            'uproge': _txt(r[23]), 'materia': _txt(r[26]), 'suplente': _txt(r[COL_SUPLENTE - 1]) if len(r) >= COL_SUPLENTE else '',
         }
         e['estado'] = estado_de(e, hoy)
         entregas.append(e)
@@ -362,14 +367,16 @@ def _actualizar_fila(ruta, id_entrega, cambios):
         ws = wb['SEGUIMIENTO_2027']
         fila = next((c.row for c in ws['A'] if c.value == id_entrega), None)
         if fila is None: raise ErrorControlGlosas('La entrega no está en el libro.')
+        anteriores = {}
         for col, val in cambios.items():
+            anteriores[col] = ws.cell(row=fila, column=col).value
             celda = ws.cell(row=fila, column=col, value=val)
             if isinstance(val, datetime.datetime): celda.number_format = 'dd-mm-yyyy'
         if ws.cell(5, COL_MOD).value == MOD_HDR:      # quién y cuándo cambió la fila (libro 2.8 o posterior)
             ahora = ws.cell(row=fila, column=COL_MOD, value=datetime.datetime.now().replace(second=0, microsecond=0))
             ahora.number_format = 'dd-mm-yyyy hh:mm'
             ws.cell(row=fila, column=COL_QUIEN, value=usuario())
-        return wb, fila
+        return wb, fila, anteriores
     except PermissionError:
         raise ErrorControlGlosas('El libro está abierto en Excel. Ciérrelo y vuelva a intentar.')
 
@@ -398,8 +405,9 @@ def _registrar(datos, id_entrega, resultado, fecha_oficio, oficio_servicio='', o
     base = ruta_repositorio(datos)
     if e['responsable'] == 'SUBSE':
         copia = _respaldar_libro(datos['ruta'])
-        wb, _ = _actualizar_fila(datos['ruta'], id_entrega, {29: obs, 13: 'Correo SUBSE',
-                                                             14: datetime.datetime.combine(fecha_oficio, datetime.time())})
+        nuevos = {29: obs, 13: 'Correo SUBSE', 14: datetime.datetime.combine(fecha_oficio, datetime.time())}
+        wb, _, antes = _actualizar_fila(datos['ruta'], id_entrega, nuevos)
+        _bitacora(wb, e, 'Registrar cumplimiento (correo SUBSE)', antes, nuevos, nota=f'Estado: {estado}')
         _guardar_libro(wb, datos['ruta'])
         return {'estado': estado, 'respaldo': copia, 'carpeta': None, 'archivos': []}
     ministerial = es_ministerial(e)
@@ -432,7 +440,9 @@ def _registrar(datos, id_entrega, resultado, fecha_oficio, oficio_servicio='', o
     for origen, destino in destinos:
         os.makedirs(os.path.dirname(destino), exist_ok=True)
         shutil.copy2(origen, destino)
-    wb, _ = _actualizar_fila(datos['ruta'], id_entrega, cambios)
+    wb, _, antes = _actualizar_fila(datos['ruta'], id_entrega, cambios)
+    _bitacora(wb, e, 'Registrar cumplimiento', antes, cambios, nota=f'Estado: {estado}. Archivos: '
+              + ', '.join(os.path.basename(d) for _, d in destinos))
     _guardar_libro(wb, datos['ruta'])
     return {'estado': estado, 'respaldo': copia, 'carpeta': carpeta, 'archivos': [d for _, d in destinos]}
 
@@ -454,8 +464,9 @@ def _registrar_insumo(datos, id_entrega, servicio, fecha, archivo=None, sobrescr
     if destino:
         os.makedirs(os.path.dirname(destino), exist_ok=True)
         shutil.copy2(archivo, destino)
-    wb, _ = _actualizar_fila(datos['ruta'], id_entrega,
-                             {18 + SERVICIOS_INSUMO.index(servicio): datetime.datetime.combine(fecha, datetime.time())})
+    nuevos = {18 + SERVICIOS_INSUMO.index(servicio): datetime.datetime.combine(fecha, datetime.time())}
+    wb, _, antes = _actualizar_fila(datos['ruta'], id_entrega, nuevos)
+    _bitacora(wb, e, f'Registrar insumo {servicio}', antes, nuevos, nota=f'Archivo: {os.path.basename(destino)}' if destino else '')
     _guardar_libro(wb, datos['ruta'])
     return {'respaldo': copia, 'archivo': destino}
 
@@ -511,9 +522,44 @@ def _guardar_corte(datos, hoy=None):
         c = ws_c.cell(row=fc, column=j, value=v)
         if j in (1, 7): c.number_format = 'dd-mm-yyyy hh:mm' if j == 7 else 'dd-mm-yyyy'
         if j == 6: c.number_format = '0.0%'
+    _bitacora(wb, None, 'Guardar corte mensual', {}, {}, nota=f'Corte al {hoy:%d-%m-%Y}: {len(aplicables)} entregas aplicables')
     _guardar_libro(wb, datos['ruta'])
     return {'respaldo': copia, 'fecha': hoy, 'entregas': len(aplicables), 'cumplidas': cumplidas,
             'pendientes': pendientes, 'vencidas': vencidas, 'pct': pct}
+
+
+def _formato_bitacora(v):
+    if isinstance(v, datetime.datetime): return v.strftime('%d-%m-%Y')
+    if isinstance(v, datetime.date): return v.strftime('%d-%m-%Y')
+    return '' if v is None else str(v)
+
+
+def _bitacora(wb, e, accion, antes, nuevos, nota=''):
+    """BITÁCORA: registro solo de agregado. Una fila por campo cambiado: quién, cuándo, valor anterior y nuevo.
+    El agente nunca borra ni reescribe filas; la hoja queda protegida en el libro."""
+    if BITACORA not in wb.sheetnames:
+        ws = wb.create_sheet(BITACORA)
+        ws['A1'] = 'Bitácora de cambios (solo agregado)'
+        ws['A1'].font = Font(name='Arial', bold=True, size=14, color='1F3864')
+        ws['A2'] = 'Cada cambio que hace el agente queda registrado aquí. No se borra ni se edita.'
+        for i, h in enumerate(['Fecha', 'Hora', 'Usuario', 'Acción', 'ID entrega', 'Campo', 'Valor anterior',
+                               'Valor nuevo', 'Nota'], 1):
+            ws.cell(5, i, h).font = Font(name='Arial', bold=True)
+        for col, ancho in zip('ABCDEFGHI', [12, 8, 16, 32, 12, 28, 26, 26, 60]):
+            ws.column_dimensions[col].width = ancho
+        ws.freeze_panes = 'A6'
+    ws = wb[BITACORA]
+    fila = max(ws.max_row + 1, 6)
+    ahora = datetime.datetime.now().replace(second=0, microsecond=0)
+    registros = [(CAMPOS_BITACORA.get(col, f'Columna {col}'), antes.get(col), nuevos.get(col)) for col in antes]
+    if not registros: registros = [('—', None, None)]
+    for campo, anterior, nuevo in registros:
+        valores = [ahora.date(), f'{ahora:%H:%M}', usuario(), accion, e['id'] if e else '', campo,
+                   _formato_bitacora(anterior), _formato_bitacora(nuevo), nota]
+        for j, v in enumerate(valores, 1):
+            c = ws.cell(row=fila, column=j, value=v)
+            if j == 1: c.number_format = 'dd-mm-yyyy'
+        fila += 1
 
 
 def registrar(datos, *args, **kwargs):
@@ -555,3 +601,101 @@ def verificar_cortes(ruta):
         resultados.append({'fecha': fecha, 'ok': ok, 'entregas': len(filas),
                            'motivo': 'Íntegro: coincide con la huella guardada' if ok else 'ALTERADO: no coincide con la huella guardada'})
     return resultados
+
+
+# ---------------------------------------------------------------- versión 2.9
+def oficios_de(datos, e):
+    """Oficios conductores (PDF 'ORD ...') guardados en el Repositorio para una entrega. SUBSE responde por correo: no tiene."""
+    if e['responsable'] == 'SUBSE': return []
+    base = ruta_repositorio(datos)
+    servicios = [UPROGE] if es_ministerial(e) else servicios_que_reportan(e)
+    out = []
+    for s in servicios:
+        carpeta = carpeta_entrega(base, e, s)
+        if os.path.isdir(carpeta):
+            out += [os.path.join(carpeta, f) for f in sorted(os.listdir(carpeta))
+                    if f.startswith('ORD ') and f.lower().endswith('.pdf')]
+    return out
+
+
+def cumplidas_sin_archivo(datos):
+    """Entregas cumplidas (no SUBSE) sin oficio conductor guardado en el Repositorio."""
+    return [e for e in datos['entregas'] if e['estado'].startswith('Cumplido') and e['responsable'] != 'SUBSE'
+            and not oficios_de(datos, e)]
+
+
+def resumen_responsables(datos):
+    """Semáforo por responsable. Mismas reglas que el INFORME: % = (a tiempo + fuera de plazo) / (total - por evento)."""
+    grupos = {}
+    for e in datos['entregas']:
+        g = grupos.setdefault(e['responsable'] or 'Sin responsable', {
+            'responsable': e['responsable'] or 'Sin responsable', 'suplentes': set(), 'total': 0, 'atiempo': 0,
+            'fuera': 0, 'pend': 0, 'venc': 0, 'sinf': 0, 'evento': 0})
+        if e['suplente']: g['suplentes'].add(e['suplente'])
+        g['total'] += 1
+        est = e['estado']
+        if est.startswith('Cumplido sin') or est.startswith('Cumplido con'): g['atiempo'] += 1
+        elif est == 'Cumplido fuera de plazo': g['fuera'] += 1
+        elif est == 'Vencido sin cumplir': g['venc'] += 1
+        elif est == 'Pendiente': g['pend'] += 1
+        elif est == 'Sin fecha': g['sinf'] += 1
+        elif est.startswith('No aplica'): g['evento'] += 1
+    for g in grupos.values():
+        exigibles = g['total'] - g['evento']
+        g['pct'] = (g['atiempo'] + g['fuera']) / exigibles if exigibles else None
+        g['suplente'] = ', '.join(sorted(g.pop('suplentes')))
+    return sorted(grupos.values(), key=lambda g: g['responsable'])
+
+
+def controles_cierre(datos, hoy=None):
+    """Controles del cierre mensual, calculados igual que los del INFORME. Cada uno debe dar 0 casos."""
+    hoy = hoy or datetime.date.today()
+    ent = datos['entregas']
+    cumplidas = [e for e in ent if e['estado'].startswith('Cumplido')]
+    controles = [
+        ('Oficios con fecha posterior a hoy', [e for e in ent if e['fecha_oficio'] and e['fecha_oficio'] > hoy]),
+        ('Entregas sin programa asignado', [e for e in ent if e['programa'] == 'Sin programa']),
+        ('Cumplidas sin N° de oficio (ni UPROGE ni servicio)', [e for e in cumplidas if not e['oficio'] and not e['uproge']]),
+        ('Cumplidas sin oficio conductor guardado en el Repositorio', cumplidas_sin_archivo(datos)),
+    ]
+    return [{'control': nombre, 'casos': len(lista), 'ok': not lista, 'ids': [e['id'] for e in lista]}
+            for nombre, lista in controles]
+
+
+def texto_recordatorio(vista, servicio, hoy=None):
+    """Borrador de recordatorio de insumos pendientes que debe entregar un servicio a UPROGE."""
+    hoy = hoy or datetime.date.today()
+    filas = [x for x in vista['insumos'] if servicio in x['faltan']]
+    lineas = [f'Estimado/a {servicio}:', '',
+              f'Le recordamos los insumos pendientes para los compromisos de la Partida 13, al {hoy:%d-%m-%Y}:', '']
+    for x in filas:
+        e = x['entrega']
+        lineas.append(f'- {e["id_glosa"]} · {e["periodo"]} · entregar antes del {x["plazo"]:%d-%m-%Y}')
+    if not filas: lineas.append('(No hay insumos pendientes de este servicio en los próximos 60 días.)')
+    lineas += ['', 'Quedo atento/a a cualquier consulta.', '', 'Saludos cordiales,', 'UPROGE – MINAGRI']
+    return f'Recordatorio insumos glosas – {servicio}', '\n'.join(lineas)
+
+
+def enlace_mailto(asunto, cuerpo):
+    """Enlace mailto: abre el correo predeterminado (Outlook en Windows) con el borrador listo."""
+    from urllib.parse import quote
+    return f'mailto:?subject={quote(asunto)}&body={quote(cuerpo)}'
+
+
+def estado_libro(ruta):
+    """Estado para la barra superior de la ventana: versión de estructura, último corte y último cambio registrado."""
+    import openpyxl
+    wb = openpyxl.load_workbook(ruta, data_only=True)
+    marca = None
+    if 'PARAMETROS' in wb.sheetnames:
+        for r in wb['PARAMETROS'].iter_rows(values_only=True):
+            if r and r[0] == 'Versión de la estructura del libro':
+                marca = _txt(r[2]) or None
+    fechas = []
+    if 'CORTES' in wb.sheetnames:
+        fechas = [_fecha(r[0]) for r in wb['CORTES'].iter_rows(min_row=6, values_only=True) if _fecha(r[0])]
+    ultimo = None
+    if BITACORA in wb.sheetnames:
+        for r in wb[BITACORA].iter_rows(min_row=6, values_only=True):
+            if r[0] and r[2]: ultimo = {'fecha': _fecha(r[0]), 'hora': _txt(r[1]), 'usuario': _txt(r[2]), 'accion': _txt(r[3])}
+    return {'marca': marca, 'corte': max(fechas) if fechas else None, 'ultimo': ultimo}
