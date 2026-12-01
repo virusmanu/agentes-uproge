@@ -17,6 +17,10 @@
    {
     "criticidad": "Baja",
     "texto": "Control de Glosas: la ventana toma el ancho del contenido (sin cortar botones) y la descripción del pie ya no empuja los botones fuera de la vista"
+   },
+   {
+    "criticidad": "Baja",
+    "texto": "Ingreso de cumplimiento de Glosas: los botones Guardar y Cerrar quedan fijos al pie, y la ventana se ajusta para no quedar tapada por la barra de tareas"
    }
   ]
  },

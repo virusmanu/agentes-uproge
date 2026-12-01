@@ -319,6 +319,8 @@ class IngresoGlosa(tk.Toplevel):
         self.conductor = None; self.anexos = []; self.insumo_archivo = None
         self.e = {}; self.lbl_adj = {}
         # El formulario va en un marco con desplazamiento: en pantallas bajas no se corta
+        # Pie con los botones: fijo abajo, siempre visible aunque el formulario tenga desplazamiento
+        pie = tk.Frame(self, bg=BLANCO, padx=26, pady=10); pie.pack(side='bottom', fill='x')
         marco = tk.Frame(self, bg=BLANCO); marco.pack(fill='both', expand=True)
         self.lienzo = tk.Canvas(marco, bg=BLANCO, highlightthickness=0, bd=0)
         barra = ttk.Scrollbar(marco, orient='vertical', command=self.lienzo.yview)
@@ -361,7 +363,7 @@ class IngresoGlosa(tk.Toplevel):
         for f in (self.f_inst, self.f_min, self.f_subse): f.grid(row=fila[0], column=0, columnspan=3, sticky='w')
         self._construir_institucional(); self._construir_ministerial(); self._construir_subse()
 
-        botones = tk.Frame(p, bg=BLANCO); botones.grid(row=fila[0] + 1, column=0, columnspan=3, sticky='e', pady=(16, 0))
+        botones = tk.Frame(pie, bg=BLANCO); botones.pack(side='right')
         ttk.Button(botones, text='Cerrar', style='Secundario.TButton', command=self.destroy).pack(side='right', padx=(8, 0))
         self.btn_guardar = ttk.Button(botones, text='Guardar cumplimiento', style='Primario.TButton', command=self.guardar)
         self.btn_guardar.pack(side='right')
@@ -378,9 +380,10 @@ class IngresoGlosa(tk.Toplevel):
     def _dimensionar(self):
         self.update_idletasks()
         k = PNT.escala(self); sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
-        w = min(self.lienzo.winfo_children()[0].winfo_reqwidth() + 40, int(sw * PNT.MARGEN))
-        h = min(self.lienzo.winfo_children()[0].winfo_reqheight() + 16, int(sh * PNT.MARGEN))
-        self.geometry(f'{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h) // 3)}')
+        # Margen para la barra de tareas y la barra de título: la ventana completa debe quedar visible
+        w = min(self.lienzo.winfo_children()[0].winfo_reqwidth() + 40, sw - 40)
+        h = min(self.lienzo.winfo_children()[0].winfo_reqheight() + 16 + 80, sh - 120)
+        self.geometry(f'{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h) // 4)}')
 
     def _entrada(self, parent, r, etiqueta, clave, ancho=18, nota=None):
         tk.Label(parent, text=etiqueta, bg=BLANCO, fg=GRIS_TEXTO).grid(row=r, column=0, sticky='w', padx=(0, 14), pady=4)

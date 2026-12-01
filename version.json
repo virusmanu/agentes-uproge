@@ -5,7 +5,8 @@
   "cambios": [
     "[Media] Las ventanas se ajustan a la resolución y al tamaño de la pantalla: la fuente y la altura de las filas escalan según el alto de la pantalla, y ninguna ventana nace más grande que la pantalla",
     "[Media] Ventanas redimensionables: el Control de Glosas y el Informe de Ejecución se pueden agrandar o reducir hasta un tamaño mínimo; el formulario de Ingreso de cumplimiento tiene barra de desplazamiento",
-    "[Baja] Control de Glosas: la ventana toma el ancho del contenido (sin cortar botones) y la descripción del pie ya no empuja los botones fuera de la vista"
+    "[Baja] Control de Glosas: la ventana toma el ancho del contenido (sin cortar botones) y la descripción del pie ya no empuja los botones fuera de la vista",
+    "[Baja] Ingreso de cumplimiento de Glosas: los botones Guardar y Cerrar quedan fijos al pie, y la ventana se ajusta para no quedar tapada por la barra de tareas"
   ],
   "actualiza_catalogo": false
 }
