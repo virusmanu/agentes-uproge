@@ -1,13 +1,13 @@
 {
- "version": "2.5b",
+ "version": "2.5c",
  "archivos": {
   "1_INSTALAR.bat": "1e1511bacfa68a0f997672d6ee8263ad47ea3417e0aa2a3076c9cddd46038d75",
   "2_EJECUTAR_AGENTE.bat": "1f89b64e2188a0c319f854505bc98e0eebd72cb90dac6157afa47f3b3c65f7f4",
   "3_ABRIR_AGENTE_VENTANA.bat": "f56cf3f07a428ac1b96daad8438c46eb902f26b244b83b207e3ef72010ebe5e6",
   "4_CREAR_ACCESO_DIRECTO_EN_ESCRITORIO.bat": "eb57a5b9faf526bf692880b89de98bdf9bb9531b580cf0a6f058e8725ca35324",
   "5_ACTUALIZAR_AGENTE.bat": "3af94e2a66a6ed5e3deca526acbbf331c37e6bd113f56754cfa812b570932d05",
-  "LEEME.txt": "6f9185d5ce3e35ac62afe003f67b2b4a78b4449116f5a07686e95074a16c3a96",
-  "config.ini": "cf3a93569479d34961ed56e1693c770c1a53c92d36b6ae48a8ecb8863bc735bf",
+  "LEEME.txt": "04fafdf316fbd915efffc68148167cf4d74f9e21c5aa6fd32dea7836e0bc3476",
+  "config.ini": "fda48022d26914dc040e38bdfedae3833f78827f09d69f5413ad0849e4bc834f",
   "programa/_vendor/leaflet/LICENSE.txt": "53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb",
   "programa/_vendor/leaflet/leaflet.css": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6",
   "programa/_vendor/leaflet/leaflet.js": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a",
@@ -76,8 +76,8 @@
   "programa/actualizar.py": "8cc0744a6f637fd4cba54c149014995fa96af6a3818a5905b2558a7461d27aee",
   "programa/anio_nuevo.py": "f39be12b808e16678cd6ac9b72e8c68aa58ea8a18d70645e22386a19a6ff45ef",
   "programa/bitacora.py": "cdfa76fe46bb52923dc7625abecaa912343edd24b00540ab6a8f90895c5509be",
-  "programa/control_glosas.py": "ae71fa504ad35b6b7c029de60b414ac034a3f62a87c5dd2635fa423b8a367715",
-  "programa/control_glosas_datos.py": "18e190756057f5979cfa8f07a9cf5c44dc498db43ac3f30256ada0333e12d9d2",
+  "programa/control_glosas.py": "2cb4d692ccb7dbf3102f1a17b331490560a651fb020dce7f53511b2ef13d8e45",
+  "programa/control_glosas_datos.py": "09045defad7c80a09087b9c964511ac3eaa08ea02c1a6e1042a6ff8fa6df0e32",
   "programa/crear_acceso.ps1": "d827174f212b03b59706d934bd80f964d2d494a79716130389704757dc0e24df",
   "programa/dashboard.py": "07f0a74fb632578fc17addc807746d5549a742efef808a4afc9b4da1dec4cf2e",
   "programa/decretos.py": "f9f839a0e6244f43a91e5cf154b55247ef64514aff8988386d48390d18bcc84f",
@@ -112,7 +112,7 @@
   "recursos/agente.png": "67a087401b5280235bb5fd670e5be66e313ba157fc4dfc6d9367980ab45a3d06",
   "recursos/logo.png": "9361547cfb0c6d5b2557de1160730401815240cef5ecc7b8dd627a95844b5fa3",
   "recursos/logo_grande.png": "4841eaf41dd561f01f9a7fa77bcb24e7564193d04464a4db7357a58b6b7dbf79",
-  "version.json": "840907be96b3d268752e14fe9312b77b6c50aa8c11875152e51c1107fc468ae2"
+  "version.json": "1a67e60e7f8bced1f201ebcd0bc0d17853f6b164c74c0f4db2cdacadc1598fd6"
  },
- "firma": "7e553b0e73b35ec3b887653802645ee6addc6e2dc199b0ebd1641044f2d43a950fb87decc3542e40362a4f860222a637b724d382e47369da3ad3419d8815b600"
+ "firma": "94d8bcc3e44a863b462c7a51aac97b730300577187d9702cabf487f2c5a550c90b62cc7c78e65ce7e83b4b24aaccf37e31d5184263d58949d6baa7de7e9add08"
 }

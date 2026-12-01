@@ -38,20 +38,49 @@ def ruta_libro():
 
 
 CLAVE_RUTA = 'archivo_control_glosas'
+CLAVE_REPO = 'carpeta_repositorio'
+UPROGE = 'UPROGE'
 
 
-def guardar_ruta(ruta):
-    """Guarda la ruta del libro en config.ini (clave archivo_control_glosas) sin tocar el resto del archivo."""
+class ArchivoExiste(ErrorControlGlosas):
+    """Ya hay un archivo con ese nombre en el repositorio: la ventana pregunta si se reemplaza."""
+    pass
+
+
+def _guardar_clave(clave, valor):
+    """Escribe una clave de [RUTAS] en config.ini sin tocar comentarios ni el resto del archivo."""
     lineas = open(CONFIG, encoding='utf-8').read().splitlines() if os.path.exists(CONFIG) else ['[RUTAS]']
     out, puesto = [], False
     for l in lineas:
-        if not puesto and '=' in l and not l.lstrip().startswith(';') and l.split('=', 1)[0].strip() == CLAVE_RUTA:
-            out.append(f'{CLAVE_RUTA} = {ruta}'); puesto = True
+        if not puesto and '=' in l and not l.lstrip().startswith(';') and l.split('=', 1)[0].strip() == clave:
+            out.append(f'{clave} = {valor}'); puesto = True
         else:
             out.append(l)
     if not puesto:
-        out.append(f'{CLAVE_RUTA} = {ruta}')
+        out.append(f'{clave} = {valor}')
     open(CONFIG, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+
+
+def _leer_clave(clave):
+    c = configparser.ConfigParser()
+    try:
+        c.read(CONFIG, encoding='utf-8')
+        return c.get('RUTAS', clave, fallback='').strip().strip('"')
+    except Exception:
+        return ''
+
+
+def guardar_ruta(ruta):
+    _guardar_clave(CLAVE_RUTA, ruta)
+
+
+def guardar_repositorio(carpeta):
+    _guardar_clave(CLAVE_REPO, carpeta)
+
+
+def ruta_repositorio(datos):
+    """Carpeta 'Repositorio'. Si config.ini no la indica, queda junto al libro."""
+    return _leer_clave(CLAVE_REPO) or os.path.join(os.path.dirname(datos['ruta']), 'Repositorio')
 
 
 def _fecha(v):
@@ -194,54 +223,146 @@ def entregas_de(datos, id_glosa):
     return es
 
 
-def registrar(datos, id_entrega, resultado, fecha_oficio, oficio_servicio='', oficio_uproge='', hoy=None):
-    """Guarda el cumplimiento de una entrega en el libro. Antes respalda el libro en respaldos/.
-    resultado: 'Cumplido sin observación' o 'Cumplido con observación'. Si la fecha es posterior al vencimiento,
-    el estado pasa a 'Cumplido fuera de plazo'. Para SUBSE solo se guarda la fecha del correo."""
-    import openpyxl
+def _limpio(t):
+    """Nombre seguro para carpetas y archivos de Windows."""
+    return re.sub(r'[\\/:*?"<>|]+', '-', str(t)).strip().rstrip('.')
+
+
+def servicios_que_reportan(entrega):
+    """Servicio(s) que pueden reportar una entrega institucional. Una sola opción, o varias en 'Cada servicio'."""
+    r = entrega['responsable']
+    if r == UPROGE: return [UPROGE]
+    if r in SERVICIOS_INSUMO: return [r]
+    dentro = [x for x in SERVICIOS_INSUMO if x in r]
+    return dentro or list(SERVICIOS_INSUMO)
+
+
+def carpeta_entrega(base, entrega, servicio):
+    """Repositorio / Periodo de reporte / Servicio / Glosa (ID completo)."""
+    return os.path.join(base, _limpio(entrega['periodo']), _limpio(servicio), _limpio(entrega['id_glosa']))
+
+
+def _entrega(datos, id_entrega):
     e = next((x for x in datos['entregas'] if x['id'] == id_entrega), None)
     if e is None: raise ErrorControlGlosas('No se encontró la entrega en el libro.')
+    return e
+
+
+def _revisar_conflictos(destinos, sobrescribir):
+    existen = [d for d in destinos if os.path.exists(d)]
+    if existen and not sobrescribir:
+        raise ArchivoExiste('Ya existe en el repositorio:\n\n' + '\n'.join(os.path.basename(x) for x in existen)
+                            + '\n\n¿Reemplazar?')
+
+
+def _respaldar_libro(ruta):
+    os.makedirs(RESPALDOS, exist_ok=True)
+    copia = os.path.join(RESPALDOS, f'Sistema Control Glosas antes {datetime.datetime.now():%Y%m%d-%H%M%S}.xlsx')
+    shutil.copy2(ruta, copia)
+    return copia
+
+
+def _actualizar_fila(ruta, id_entrega, cambios):
+    """cambios: {columna: valor}. Guarda el libro; lanza ErrorControlGlosas si está abierto en Excel."""
+    import openpyxl
+    try:
+        wb = openpyxl.load_workbook(ruta)
+        ws = wb['SEGUIMIENTO_2027']
+        fila = next((c.row for c in ws['A'] if c.value == id_entrega), None)
+        if fila is None: raise ErrorControlGlosas('La entrega no está en el libro.')
+        for col, val in cambios.items():
+            ws.cell(row=fila, column=col, value=val)
+        return wb, fila
+    except PermissionError:
+        raise ErrorControlGlosas('El libro está abierto en Excel. Ciérrelo y vuelva a intentar.')
+
+
+def _guardar_libro(wb, ruta):
+    try:
+        wb.calculation.fullCalcOnLoad = True
+        wb.save(ruta)
+    except PermissionError:
+        raise ErrorControlGlosas('El libro está abierto en Excel. Ciérrelo y vuelva a intentar.')
+
+
+def registrar(datos, id_entrega, resultado, fecha_oficio, oficio_servicio='', oficio_uproge='',
+              servicio=None, conductor=None, anexos=(), sobrescribir=False):
+    """Registra el cumplimiento de una entrega y guarda sus archivos en el repositorio.
+    - Institucional: N° y fecha del oficio del servicio; el oficio conductor (PDF) va en
+      Repositorio/Periodo/Servicio/Glosa, con el nombre 'ORD N - Servicio - Glosa.pdf'.
+    - Ministerial: N° y fecha del oficio UPROGE; los archivos quedan a nombre de UPROGE.
+    - SUBSE: solo la fecha del correo, sin archivos.
+    Si ya existe un archivo con ese nombre, lanza ArchivoExiste (la ventana pregunta y vuelve a llamar)."""
+    e = _entrega(datos, id_entrega)
     if resultado not in ESTADOS_CUMPLIDO[:2]: raise ErrorControlGlosas('Resultado no válido.')
     if fecha_oficio is None: raise ErrorControlGlosas('Falta la fecha del oficio.')
     estado = resultado
     if e['vence'] and fecha_oficio > e['vence']: estado = 'Cumplido fuera de plazo'
-    es_subse = e['responsable'] == 'SUBSE'   # SUBSE responde por correo: solo fecha
-    if es_subse:
-        oficio_servicio = 'Correo SUBSE'; oficio_uproge = ''
-    os.makedirs(RESPALDOS, exist_ok=True)
-    copia = os.path.join(RESPALDOS, f'Sistema Control Glosas antes {datetime.datetime.now():%Y%m%d-%H%M%S}.xlsx')
-    shutil.copy2(datos['ruta'], copia)
-    try:
-        wb = openpyxl.load_workbook(datos['ruta'])
-        ws = wb['SEGUIMIENTO_2027']
-        fila = next((c.row for c in ws['A'] if c.value == id_entrega), None)
-        if fila is None: raise ErrorControlGlosas('La entrega no está en el libro.')
-        ws.cell(row=fila, column=12, value=estado)
-        ws.cell(row=fila, column=13, value=oficio_servicio or None)
-        ws.cell(row=fila, column=14, value=datetime.datetime.combine(fecha_oficio, datetime.time()))
-        ws.cell(row=fila, column=14).number_format = 'dd-mm-yyyy'
-        if oficio_uproge and not es_subse: ws.cell(row=fila, column=24, value=oficio_uproge)
-        wb.calculation.fullCalcOnLoad = True
-        wb.save(datos['ruta'])
-    except PermissionError:
-        raise ErrorControlGlosas('No se pudo guardar: el libro está abierto en Excel. Ciérrelo y vuelva a intentar. '
-                                 f'Se guardó una copia de respaldo en {copia}.')
-    return {'estado': estado, 'respaldo': copia}
+    base = ruta_repositorio(datos)
+    if e['responsable'] == 'SUBSE':
+        copia = _respaldar_libro(datos['ruta'])
+        wb, _ = _actualizar_fila(datos['ruta'], id_entrega, {12: estado, 13: 'Correo SUBSE',
+                                                             14: datetime.datetime.combine(fecha_oficio, datetime.time())})
+        _guardar_libro(wb, datos['ruta'])
+        return {'estado': estado, 'respaldo': copia, 'carpeta': None, 'archivos': []}
+    ministerial = es_ministerial(e)
+    if ministerial:
+        numero = oficio_uproge.strip()
+        if not numero: raise ErrorControlGlosas('Falta el N° de oficio UPROGE.')
+        servicio_carpeta = UPROGE
+    else:
+        numero = oficio_servicio.strip()
+        if not numero: raise ErrorControlGlosas('Falta el N° de oficio del servicio.')
+        servicio_carpeta = servicio or servicios_que_reportan(e)[0]
+        if servicio_carpeta not in servicios_que_reportan(e):
+            raise ErrorControlGlosas('El servicio elegido no reporta esta entrega.')
+    if not conductor: raise ErrorControlGlosas('Falta el oficio conductor (PDF).')
+    if not os.path.exists(conductor) or os.path.splitext(conductor)[1].lower() != '.pdf':
+        raise ErrorControlGlosas('El oficio conductor debe ser un archivo PDF existente.')
+    for a in anexos:
+        if not os.path.exists(a): raise ErrorControlGlosas(f'No se encuentra el anexo {os.path.basename(a)}.')
+    carpeta = carpeta_entrega(base, e, servicio_carpeta)
+    idg = _limpio(e['id_glosa'])
+    destinos = [(conductor, os.path.join(carpeta, f'ORD {_limpio(numero)} - {servicio_carpeta} - {idg}.pdf'))]
+    for n, a in enumerate(anexos, 1):
+        destinos.append((a, os.path.join(carpeta, f'ORD {_limpio(numero)} - {servicio_carpeta} - {idg} - Anexo {n}'
+                                                   f'{os.path.splitext(a)[1].lower()}')))
+    _revisar_conflictos([d for _, d in destinos], sobrescribir)
+    cambios = {12: estado, 13: None if ministerial else numero,
+               14: datetime.datetime.combine(fecha_oficio, datetime.time())}
+    if ministerial: cambios[24] = numero
+    copia = _respaldar_libro(datos['ruta'])
+    for origen, destino in destinos:
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        shutil.copy2(origen, destino)
+    wb, _ = _actualizar_fila(datos['ruta'], id_entrega, cambios)
+    _guardar_libro(wb, datos['ruta'])
+    return {'estado': estado, 'respaldo': copia, 'carpeta': carpeta, 'archivos': [d for _, d in destinos]}
+
+
+def registrar_insumo(datos, id_entrega, servicio, fecha, archivo=None, sobrescribir=False):
+    """Marca como recibido el insumo de un servicio (con la fecha del correo) y, si se adjunta,
+    guarda el archivo en Repositorio/Periodo/Servicio/Glosa como 'Insumo - Servicio - Glosa - fecha'."""
+    if servicio not in SERVICIOS_INSUMO: raise ErrorControlGlosas('Servicio no válido.')
+    if fecha is None: raise ErrorControlGlosas('Falta la fecha del correo.')
+    e = _entrega(datos, id_entrega)
+    destino = None
+    if archivo:
+        if not os.path.exists(archivo): raise ErrorControlGlosas('No se encuentra el archivo del insumo.')
+        destino = os.path.join(carpeta_entrega(ruta_repositorio(datos), e, servicio),
+                               f'Insumo - {_limpio(servicio)} - {_limpio(e["id_glosa"])} - {fecha:%d-%m-%Y}'
+                               f'{os.path.splitext(archivo)[1].lower()}')
+        _revisar_conflictos([destino], sobrescribir)
+    copia = _respaldar_libro(datos['ruta'])
+    if destino:
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        shutil.copy2(archivo, destino)
+    wb, _ = _actualizar_fila(datos['ruta'], id_entrega,
+                             {18 + SERVICIOS_INSUMO.index(servicio): f'Recibido {fecha:%d-%m-%Y}'})
+    _guardar_libro(wb, datos['ruta'])
+    return {'respaldo': copia, 'archivo': destino}
 
 
 def marcar_insumo(datos, id_entrega, servicio):
-    """Marca como recibido el insumo de un servicio para una entrega ministerial."""
-    import openpyxl
-    if servicio not in SERVICIOS_INSUMO: raise ErrorControlGlosas('Servicio no válido.')
-    os.makedirs(RESPALDOS, exist_ok=True)
-    shutil.copy2(datos['ruta'], os.path.join(RESPALDOS, f'Sistema Control Glosas antes {datetime.datetime.now():%Y%m%d-%H%M%S}.xlsx'))
-    try:
-        wb = openpyxl.load_workbook(datos['ruta'])
-        ws = wb['SEGUIMIENTO_2027']
-        fila = next((c.row for c in ws['A'] if c.value == id_entrega), None)
-        if fila is None: raise ErrorControlGlosas('La entrega no está en el libro.')
-        ws.cell(row=fila, column=18 + SERVICIOS_INSUMO.index(servicio), value='Recibido')
-        wb.calculation.fullCalcOnLoad = True
-        wb.save(datos['ruta'])
-    except PermissionError:
-        raise ErrorControlGlosas('El libro está abierto en Excel. Ciérrelo y vuelva a intentar.')
+    """Marca el insumo como recibido hoy, sin archivo (doble clic en el visor)."""
+    return registrar_insumo(datos, id_entrega, servicio, datetime.date.today())

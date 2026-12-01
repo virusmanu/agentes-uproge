@@ -1,8 +1,12 @@
 {
   "programa": "Agentes de Apoyo a la Gestión – UPROGE",
-  "version": "2.5b",
+  "version": "2.5c",
   "fecha": "01-12-2026",
   "cambios": [
+    "[Crítica] Control y Seguimiento Glosas: el cumplimiento se registra por glosa y guarda los archivos en el Repositorio (Periodo / Servicio / Glosa): oficio conductor en PDF con el nombre \"ORD N - Servicio - Glosa\" y anexos",
+    "[Media] Ingreso de cumplimiento de Glosas: el combo muestra solo el N° de glosa (G#) y debajo aparece la materia completa; las glosas institucionales piden solo la fecha y el N° del oficio del servicio",
+    "[Media] Ministerial: registro del insumo recibido (servicio, archivo y fecha del correo) y del oficio UPROGE (N°, fecha, PDF y anexos); el insumo queda con su fecha en el libro",
+    "[Baja] Botón \"Configurar repositorio…\" para elegir la carpeta del Repositorio",
     "[Media] Control y Seguimiento Glosas: botón \"Configurar libro…\" para elegir el archivo de control con el explorador (se revisa antes de guardar la ruta), en lugar de editar config.ini a mano",
     "[Baja] Botón de Ejecución renombrado \"Informe de Ejecución Presupuestaria\", sin la mención a Power BI en la bienvenida ni en la ventana",
     "[Media] Nuevo agente \"Control y Seguimiento Glosas\" (botón en la bienvenida): visor de plazos, insumos por entregar y pendientes de los próximos 60 días, con las vencidas sin cumplir siempre a la vista",

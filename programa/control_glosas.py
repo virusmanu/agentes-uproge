@@ -11,7 +11,7 @@ AZUL = '#006fb3'; AZUL_OSC = '#0a132d'; AZUL_CLARO = '#a8b7c7'; ROJO = '#fe6565'
 GRIS_FONDO = '#f8f9fa'; GRIS_BORDE = '#dee2e6'; GRIS_TEXTO = '#4a4a4a'; GRIS_SUAVE = '#6c757d'; BLANCO = '#ffffff'
 RAIZ_AGENTE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RECURSOS = os.path.join(RAIZ_AGENTE, 'recursos')
-VERSION_GLOSAS = '2.5b'
+VERSION_GLOSAS = '2.5c'
 FMT = '%d-%m-%Y'
 
 
@@ -127,6 +127,17 @@ class ControlGlosas(tk.Tk):
         self.lbl_pie.pack(side='left')
         ttk.Button(pie, text='Actualizar', style='Secundario.TButton', command=self.recargar).pack(side='right')
         ttk.Button(pie, text='Configurar libro…', style='Secundario.TButton', command=self.configurar_libro).pack(side='right', padx=(0, 8))
+        ttk.Button(pie, text='Configurar repositorio…', style='Secundario.TButton', command=self.configurar_repositorio).pack(side='right', padx=(0, 8))
+
+    def configurar_repositorio(self):
+        actual = CG.ruta_repositorio(self.datos) if self.datos else ''
+        r = filedialog.askdirectory(parent=self, title='Carpeta del Repositorio de glosas', initialdir=actual or os.path.expanduser('~'))
+        if not r: return
+        try:
+            CG.guardar_repositorio(os.path.normpath(r))
+        except Exception as e:
+            messagebox.showerror('No se pudo guardar', f'{type(e).__name__}: {e}', parent=self); return
+        self.recargar()
 
     def configurar_libro(self):
         """Elegir el libro de control de glosas (como 'Configurar carpetas' en Power BI). Se valida antes de guardar."""
@@ -207,7 +218,7 @@ class ControlGlosas(tk.Tk):
         cb = ttk.Combobox(cuerpo, values=x['faltan'], state='readonly', width=30); cb.current(0); cb.pack(anchor='w')
         def guardar():
             try:
-                CG.marcar_insumo(self.datos, x['entrega']['id'], cb.get())
+                CG.registrar_insumo(self.datos, x['entrega']['id'], cb.get(), datetime.date.today())
             except CG.ErrorControlGlosas as e:
                 messagebox.showerror('No se pudo registrar', str(e), parent=top); return
             top.destroy(); self.recargar()
@@ -225,49 +236,59 @@ class ControlGlosas(tk.Tk):
 
 
 class IngresoGlosa(tk.Toplevel):
-    """Ventana 'Ingreso de cumplimiento de Glosas'. Orden: tipo → partida → capítulo → programa → glosa de
-    información → entrega → resultado → fecha y N° de oficios. Para SUBSE (llega por correo) solo se pide la fecha."""
+    """Ventana 'Ingreso de cumplimiento de Glosas'.
+    Campos comunes: tipo → partida → capítulo → programa → glosa (G#) → materia → entrega → resultado.
+    - Institucional: fecha y N° del oficio del servicio, oficio conductor (PDF) y anexos.
+    - Ministerial: insumo recibido (servicio, archivo, fecha del correo) y oficio UPROGE (N°, fecha, PDF y anexos).
+    - SUBSE: solo la fecha del correo, sin archivos."""
+    MODO_INST, MODO_MIN, MODO_SUBSE = 'institucional', 'ministerial', 'subse'
+
     def __init__(self, padre, datos, al_guardar):
         super().__init__(padre)
         self.title('Ingreso de cumplimiento de Glosas'); self.configure(bg=BLANCO)
         self.resizable(False, False); self.transient(padre)
         self.datos = datos; self.al_guardar = al_guardar
-        self.capitulos_map = {}; self.programas_list = []; self.glosas_map = {}; self.entregas_map = {}
+        self.capitulos_map = {}; self.glosas_map = {}; self.entregas_map = {}; self.servicios_map = []
         self.entrega_sel = None
+        self.conductor = None; self.anexos = []; self.insumo_archivo = None
+        self.e = {}; self.lbl_adj = {}
         p = tk.Frame(self, bg=BLANCO, padx=26, pady=18); p.pack(fill='both', expand=True)
-        tk.Label(p, text='Ingreso de cumplimiento de Glosas', font=('Arial', 14, 'bold'), bg=BLANCO, fg=AZUL_OSC).grid(row=0, column=0, columnspan=2, sticky='w', pady=(0, 12))
+        tk.Label(p, text='Ingreso de cumplimiento de Glosas', font=('Arial', 14, 'bold'), bg=BLANCO, fg=AZUL_OSC)\
+            .grid(row=0, column=0, columnspan=3, sticky='w', pady=(0, 12))
         self.c = {}
-        def campo(fila, etiqueta, clave, tipo='combo', ancho=54):
-            tk.Label(p, text=etiqueta, bg=BLANCO, fg=GRIS_TEXTO).grid(row=fila, column=0, sticky='w', padx=(0, 14), pady=4)
-            if tipo == 'combo':
-                w = ttk.Combobox(p, state='readonly', width=ancho)
-            else:
-                w = ttk.Entry(p, width=ancho)
-            w.grid(row=fila, column=1, sticky='w', pady=4)
-            self.c[clave] = w
+        fila = [1]
+        def combo(etiqueta, clave, ancho=54):
+            r = fila[0]; fila[0] += 1
+            lab = tk.Label(p, text=etiqueta, bg=BLANCO, fg=GRIS_TEXTO)
+            lab.grid(row=r, column=0, sticky='w', padx=(0, 14), pady=4)
+            w = ttk.Combobox(p, state='readonly', width=ancho)
+            w.grid(row=r, column=1, sticky='w', pady=4); self.c[clave] = w
+            self.c[clave + '_lbl'] = lab
             return w
-        campo(1, '1. Tipo de glosa', 'tipo'); self.c['tipo']['values'] = CG.TIPOS
-        campo(2, '2. Partida', 'partida'); self.c['partida']['values'] = ['13 Ministerio de Agricultura']; self.c['partida'].current(0)
-        campo(3, '3. Capítulo', 'capitulo')
-        campo(4, '4. Programa', 'programa')
-        campo(5, '5. Glosa de información', 'glosa', ancho=80)
-        self.lbl_info = tk.Label(p, text='', bg=BLANCO, fg=GRIS_SUAVE, wraplength=640, justify='left', font=self.padre_fuente())
-        self.lbl_info.grid(row=6, column=1, sticky='w', pady=(0, 4))
-        campo(7, '6. Entrega', 'entrega', ancho=80)
-        campo(8, '7. Resultado', 'resultado'); self.c['resultado']['values'] = ['Cumplido sin observación', 'Cumplido con observación']
-        self.lbl_fecha = tk.Label(p, text='8. Fecha del oficio', bg=BLANCO, fg=GRIS_TEXTO)
-        self.lbl_fecha.grid(row=9, column=0, sticky='w', padx=(0, 14), pady=4)
-        self.c['fecha'] = ttk.Entry(p, width=18); self.c['fecha'].grid(row=9, column=1, sticky='w', pady=4)
-        tk.Label(p, text='dd-mm-aaaa', bg=BLANCO, fg=GRIS_SUAVE).grid(row=9, column=1, sticky='w', padx=(130, 0))
-        self.lbl_of = tk.Label(p, text='9. N° oficio del servicio', bg=BLANCO, fg=GRIS_TEXTO); self.lbl_of.grid(row=10, column=0, sticky='w', padx=(0, 14), pady=4)
-        self.c['oficio_serv'] = ttk.Entry(p, width=40); self.c['oficio_serv'].grid(row=10, column=1, sticky='w', pady=4)
-        self.lbl_upr = tk.Label(p, text='10. N° oficio UPROGE', bg=BLANCO, fg=GRIS_TEXTO); self.lbl_upr.grid(row=11, column=0, sticky='w', padx=(0, 14), pady=4)
-        self.c['oficio_upr'] = ttk.Entry(p, width=40); self.c['oficio_upr'].grid(row=11, column=1, sticky='w', pady=4)
-        self.lbl_nota = tk.Label(p, text='', bg=BLANCO, fg=GRIS_SUAVE, font=self.padre_fuente())
-        self.lbl_nota.grid(row=12, column=1, sticky='w')
-        botones = tk.Frame(p, bg=BLANCO); botones.grid(row=13, column=0, columnspan=2, sticky='e', pady=(16, 0))
+        combo('1. Tipo de glosa', 'tipo'); self.c['tipo']['values'] = CG.TIPOS
+        combo('2. Partida', 'partida'); self.c['partida']['values'] = ['13 Ministerio de Agricultura']; self.c['partida'].current(0)
+        combo('3. Capítulo', 'capitulo')
+        combo('4. Programa', 'programa')
+        combo('5. Glosa de información', 'glosa', ancho=12)
+        r = fila[0]; fila[0] += 1
+        self.lbl_materia = tk.Label(p, text='', bg=GRIS_FONDO, fg=AZUL_OSC, wraplength=720, justify='left', anchor='w',
+                                    font=('Arial', 9), padx=10, pady=8)
+        self.lbl_materia.grid(row=r, column=0, columnspan=3, sticky='we', pady=(2, 8))
+        combo('6. Entrega', 'entrega', ancho=80)
+        combo('7. Resultado', 'resultado', ancho=40)
+        self.c['resultado']['values'] = ['Cumplido sin observación', 'Cumplido con observación']; self.c['resultado'].set(self.c['resultado']['values'][0])
+        combo('Servicio que reporta', 'servicio', ancho=20)
+        self.fila_servicio = fila[0] - 1
+
+        self.f_inst = tk.Frame(p, bg=BLANCO); self.f_min = tk.Frame(p, bg=BLANCO); self.f_subse = tk.Frame(p, bg=BLANCO)
+        for f in (self.f_inst, self.f_min, self.f_subse): f.grid(row=fila[0], column=0, columnspan=3, sticky='w')
+        self._construir_institucional(); self._construir_ministerial(); self._construir_subse()
+
+        botones = tk.Frame(p, bg=BLANCO); botones.grid(row=fila[0] + 1, column=0, columnspan=3, sticky='e', pady=(16, 0))
         ttk.Button(botones, text='Cerrar', style='Secundario.TButton', command=self.destroy).pack(side='right', padx=(8, 0))
-        ttk.Button(botones, text='Guardar cumplimiento', style='Primario.TButton', command=self.guardar).pack(side='right')
+        self.btn_guardar = ttk.Button(botones, text='Guardar cumplimiento', style='Primario.TButton', command=self.guardar)
+        self.btn_guardar.pack(side='right')
+
         self.c['tipo'].bind('<<ComboboxSelected>>', lambda e: self.cambia_tipo())
         self.c['capitulo'].bind('<<ComboboxSelected>>', lambda e: self.cambia_capitulo())
         self.c['programa'].bind('<<ComboboxSelected>>', lambda e: self.cambia_programa())
@@ -276,41 +297,118 @@ class IngresoGlosa(tk.Toplevel):
         self.c['tipo'].set(CG.TIPOS[0]); self.cambia_tipo()
         self.wait_visibility(); self.grab_set()
 
-    def padre_fuente(self):
-        return ('Arial', 9)
+    # ------------------------------------------------------------ bloques según el tipo
+    def _entrada(self, parent, r, etiqueta, clave, ancho=18, nota=None):
+        tk.Label(parent, text=etiqueta, bg=BLANCO, fg=GRIS_TEXTO).grid(row=r, column=0, sticky='w', padx=(0, 14), pady=4)
+        w = ttk.Entry(parent, width=ancho); w.grid(row=r, column=1, sticky='w', pady=4)
+        if nota: tk.Label(parent, text=nota, bg=BLANCO, fg=GRIS_SUAVE).grid(row=r, column=2, sticky='w', padx=8)
+        self.e[clave] = w
+        return w
 
+    def _adjunto(self, parent, r, texto, clave):
+        ttk.Button(parent, text=texto, style='Secundario.TButton', command=lambda: self.elegir(clave))\
+            .grid(row=r, column=0, sticky='w', pady=4)
+        lbl = tk.Label(parent, text='(ninguno)', bg=BLANCO, fg=GRIS_SUAVE)
+        lbl.grid(row=r, column=1, sticky='w', padx=10)
+        self.lbl_adj[clave] = lbl
+
+    def _construir_institucional(self):
+        f = self.f_inst
+        self._entrada(f, 0, '8. Fecha del oficio', 'fecha_inst', nota='dd-mm-aaaa')
+        self._entrada(f, 1, '9. N° oficio del servicio', 'oficio_serv', ancho=40)
+        self._adjunto(f, 2, 'Adjuntar Oficio Conductor (.PDF)', 'conductor')
+        self._adjunto(f, 3, 'Adjuntar Anexos', 'anexos')
+
+    def _construir_ministerial(self):
+        f = self.f_min
+        tk.Label(f, text='Insumo recibido de un servicio', font=('Arial', 10, 'bold'), bg=BLANCO, fg=AZUL)\
+            .grid(row=0, column=0, columnspan=3, sticky='w', pady=(0, 2))
+        tk.Label(f, text='Servicio que envió el insumo', bg=BLANCO, fg=GRIS_TEXTO).grid(row=1, column=0, sticky='w', padx=(0, 14), pady=4)
+        self.c['ins_servicio'] = ttk.Combobox(f, state='readonly', width=20, values=CG.SERVICIOS_INSUMO)
+        self.c['ins_servicio'].grid(row=1, column=1, sticky='w', pady=4)
+        self._adjunto(f, 2, 'Adjuntar archivo del insumo', 'insumo')
+        self._entrada(f, 3, 'Fecha de correo', 'ins_fecha', nota='dd-mm-aaaa')
+        ttk.Button(f, text='Registrar insumo', style='Secundario.TButton', command=self.registrar_insumo)\
+            .grid(row=4, column=1, sticky='w', pady=(4, 10))
+        tk.Label(f, text='Oficio UPROGE', font=('Arial', 10, 'bold'), bg=BLANCO, fg=AZUL)\
+            .grid(row=5, column=0, columnspan=3, sticky='w', pady=(4, 2))
+        self._entrada(f, 6, '8. Fecha del oficio UPROGE', 'fecha_min', nota='dd-mm-aaaa')
+        self._entrada(f, 7, '9. N° oficio UPROGE', 'oficio_upr', ancho=40)
+        self._adjunto(f, 8, 'Adjuntar Oficio Conductor (.PDF)', 'conductor')
+        self._adjunto(f, 9, 'Adjuntar Anexos', 'anexos')
+
+    def _construir_subse(self):
+        f = self.f_subse
+        tk.Label(f, text='SUBSE responde por correo: solo se registra la fecha del correo.', bg=BLANCO, fg=GRIS_SUAVE)\
+            .grid(row=0, column=0, columnspan=3, sticky='w', pady=(0, 4))
+        self._entrada(f, 1, 'Fecha del correo', 'fecha_subse', nota='dd-mm-aaaa')
+
+    def _modo(self):
+        if self.entrega_sel and self.entrega_sel['responsable'] == 'SUBSE': return self.MODO_SUBSE
+        return self.MODO_MIN if self.c['tipo'].get() == 'Ministerial' else self.MODO_INST
+
+    def _actualizar_modo(self):
+        modo = self._modo()
+        for f, m in ((self.f_inst, self.MODO_INST), (self.f_min, self.MODO_MIN), (self.f_subse, self.MODO_SUBSE)):
+            f.grid() if modo == m else f.grid_remove()
+        self.btn_guardar.state(['!disabled'] if self.entrega_sel else ['disabled'])
+
+    def _elegir_servicio_visible(self, visible):
+        for k in ('servicio', 'servicio_lbl'):
+            (self.c[k].grid() if visible else self.c[k].grid_remove())
+
+    # ------------------------------------------------------------ adjuntos
+    def elegir(self, clave):
+        if clave == 'anexos':
+            rutas = filedialog.askopenfilenames(parent=self, title='Adjuntar anexos')
+            if rutas:
+                self.anexos = list(rutas); self.lbl_adj['anexos'].configure(text=f'{len(rutas)} archivo(s)')
+            return
+        if clave == 'conductor':
+            r = filedialog.askopenfilename(parent=self, title='Oficio conductor (PDF)', filetypes=[('PDF', '*.pdf')])
+            if r: self.conductor = os.path.normpath(r); self.lbl_adj['conductor'].configure(text=os.path.basename(r))
+            return
+        r = filedialog.askopenfilename(parent=self, title='Archivo del insumo')
+        if r: self.insumo_archivo = os.path.normpath(r); self.lbl_adj['insumo'].configure(text=os.path.basename(r))
+
+    def _limpiar_adjuntos(self):
+        self.conductor = None; self.anexos = []; self.insumo_archivo = None
+        for k in self.lbl_adj: self.lbl_adj[k].configure(text='(ninguno)')
+
+    # ------------------------------------------------------------ cascada
     def cambia_tipo(self):
         self.capitulos_map = {}
         for cap, servicio in CG.capitulos(self.datos, self.c['tipo'].get()):
             etiqueta = 'Partida (glosas generales)' if cap == 'Partida' else f'{cap} · {servicio}'
             self.capitulos_map[etiqueta] = cap
         self.c['capitulo']['values'] = list(self.capitulos_map.keys()); self.c['capitulo'].set('')
-        self.c['programa'].set(''); self.c['programa']['values'] = []
-        self.c['glosa'].set(''); self.c['glosa']['values'] = []
-        self.c['entrega'].set(''); self.c['entrega']['values'] = []
-        self.lbl_info.configure(text=''); self.lbl_nota.configure(text='')
+        for k in ('programa', 'glosa', 'entrega'):
+            self.c[k].set(''); self.c[k]['values'] = []
+        self.lbl_materia.configure(text='')
+        self.entrega_sel = None
+        self._elegir_servicio_visible(False)
+        self._limpiar_adjuntos(); self._actualizar_modo()
 
     def cambia_capitulo(self):
         cap = self.capitulos_map.get(self.c['capitulo'].get())
-        self.programas_list = CG.programas(self.datos, self.c['tipo'].get(), cap) if cap else []
-        self.c['programa']['values'] = self.programas_list; self.c['programa'].set('')
+        self.c['programa']['values'] = CG.programas(self.datos, self.c['tipo'].get(), cap) if cap else []
+        self.c['programa'].set('')
         self.c['glosa'].set(''); self.c['glosa']['values'] = []
 
     def cambia_programa(self):
         cap = self.capitulos_map.get(self.c['capitulo'].get())
-        prog = self.c['programa'].get()
-        gl = CG.glosas_informacion(self.datos, self.c['tipo'].get(), cap, prog)
-        self.glosas_map = {f'{g["numero"]} · {_corta(g["texto"], 110)}': g["id_glosa"] for g in gl}
+        gl = CG.glosas_informacion(self.datos, self.c['tipo'].get(), cap, self.c['programa'].get())
+        self.glosas_map = {f'G{g["numero"]}': g['id_glosa'] for g in gl}
         self.c['glosa']['values'] = list(self.glosas_map.keys()); self.c['glosa'].set('')
-        self.c['entrega'].set(''); self.c['entrega']['values'] = []
+        self.lbl_materia.configure(text='')
 
     def cambia_glosa(self):
         idg = self.glosas_map.get(self.c['glosa'].get())
         if not idg: return
         g = next(x for x in self.datos['catalogo'] if x['id_glosa'] == idg)
-        self.lbl_info.configure(text=g['texto'][:600] + ('…' if len(g['texto']) > 600 else ''))
+        self.lbl_materia.configure(text=f'{g["id_glosa"]}\n{g["texto"]}')
         es = CG.entregas_de(self.datos, idg)
-        self.entregas_map = {f'{e["periodo"]} · vence {_f_(e["vence"])} · {e["estado"]}': e["id"] for e in es}
+        self.entregas_map = {f'{e["periodo"]} · vence {_f_(e["vence"])} · {e["estado"]}': e['id'] for e in es}
         self.c['entrega']['values'] = list(self.entregas_map.keys())
         abiertas = [k for k, i in self.entregas_map.items() if not next(e for e in es if e['id'] == i)['estado'].startswith('Cumplido')]
         self.c['entrega'].set(abiertas[0] if abiertas else '')
@@ -319,31 +417,74 @@ class IngresoGlosa(tk.Toplevel):
     def cambia_entrega(self):
         id_ = self.entregas_map.get(self.c['entrega'].get())
         self.entrega_sel = next((e for e in self.datos['entregas'] if e['id'] == id_), None)
-        es_subse = bool(self.entrega_sel) and self.entrega_sel['responsable'] == 'SUBSE'
-        if es_subse:
-            self.lbl_fecha.configure(text='8. Fecha del correo')
-            for w in (self.lbl_of, self.c['oficio_serv'], self.lbl_upr, self.c['oficio_upr']): w.grid_remove()
-            self.lbl_nota.configure(text='SUBSE responde por correo: se registra solo la fecha.')
+        if self.entrega_sel and self.c['tipo'].get() == 'Institucional' and self.entrega_sel['responsable'] != 'SUBSE':
+            self.servicios_map = CG.servicios_que_reportan(self.entrega_sel)
+            self.c['servicio']['values'] = self.servicios_map
+            self.c['servicio'].set(self.servicios_map[0] if len(self.servicios_map) == 1 else '')
+            self._elegir_servicio_visible(len(self.servicios_map) > 1)
         else:
-            self.lbl_fecha.configure(text='8. Fecha del oficio')
-            self.lbl_of.grid(); self.c['oficio_serv'].grid(); self.lbl_upr.grid(); self.c['oficio_upr'].grid()
-            self.lbl_nota.configure(text='')
+            self._elegir_servicio_visible(False)
+        self._actualizar_modo()
+
+    # ------------------------------------------------------------ acciones
+    @staticmethod
+    def _fecha(texto):
+        try:
+            return datetime.datetime.strptime(texto.strip(), FMT).date()
+        except ValueError:
+            raise CG.ErrorControlGlosas('Escriba la fecha como dd-mm-aaaa.')
+
+    def _llamar(self, funcion, **kw):
+        """Llama a la función de datos; si el archivo ya existe, pregunta y vuelve a intentar."""
+        try:
+            return funcion(**kw)
+        except CG.ArchivoExiste as ex:
+            if not messagebox.askyesno('Archivo existente', str(ex), parent=self): return None
+            kw['sobrescribir'] = True
+            return funcion(**kw)
+
+    def registrar_insumo(self):
+        if not self.entrega_sel: return
+        try:
+            fecha = self._fecha(self.e['ins_fecha'].get())
+            r = self._llamar(CG.registrar_insumo, datos=self.datos, id_entrega=self.entrega_sel['id'],
+                             servicio=self.c['ins_servicio'].get(), fecha=fecha, archivo=self.insumo_archivo)
+        except CG.ErrorControlGlosas as ex:
+            messagebox.showerror('No se pudo registrar el insumo', str(ex), parent=self); return
+        if r is None: return
+        messagebox.showinfo('Insumo registrado', 'El insumo quedó como recibido.' + (f'\n\nArchivo: {os.path.basename(r["archivo"])}' if r['archivo'] else ''), parent=self)
+        self.insumo_archivo = None; self.lbl_adj['insumo'].configure(text='(ninguno)')
+        self.e['ins_fecha'].delete(0, 'end')
+        self.al_guardar()
 
     def guardar(self):
-        if not self.entrega_sel:
+        ent = self.entrega_sel
+        if not ent:
             messagebox.showwarning('Falta la entrega', 'Seleccione la glosa y la entrega.', parent=self); return
+        modo = self._modo()
         try:
-            fecha = datetime.datetime.strptime(self.c['fecha'].get().strip(), FMT).date()
-        except ValueError:
-            messagebox.showwarning('Fecha no válida', 'Escriba la fecha como dd-mm-aaaa.', parent=self); return
-        resultado = self.c['resultado'].get() or 'Cumplido sin observación'
-        try:
-            r = CG.registrar(self.datos, self.entrega_sel['id'], resultado, fecha,
-                             self.c['oficio_serv'].get().strip(), self.c['oficio_upr'].get().strip())
-        except CG.ErrorControlGlosas as e:
-            messagebox.showerror('No se pudo guardar', str(e), parent=self); return
-        messagebox.showinfo('Cumplimiento registrado', f'Estado: {r["estado"]}.\n\nCopia de respaldo: {os.path.basename(r["respaldo"])}', parent=self)
-        self.c['fecha'].delete(0, 'end'); self.c['oficio_serv'].delete(0, 'end'); self.c['oficio_upr'].delete(0, 'end')
+            if modo == self.MODO_SUBSE:
+                kw = dict(datos=self.datos, id_entrega=ent['id'], resultado=self.c['resultado'].get(),
+                          fecha_oficio=self._fecha(self.e['fecha_subse'].get()))
+            elif modo == self.MODO_INST:
+                kw = dict(datos=self.datos, id_entrega=ent['id'], resultado=self.c['resultado'].get(),
+                          fecha_oficio=self._fecha(self.e['fecha_inst'].get()),
+                          oficio_servicio=self.e['oficio_serv'].get(), servicio=self.c['servicio'].get() or None,
+                          conductor=self.conductor, anexos=self.anexos)
+            else:
+                kw = dict(datos=self.datos, id_entrega=ent['id'], resultado=self.c['resultado'].get(),
+                          fecha_oficio=self._fecha(self.e['fecha_min'].get()),
+                          oficio_uproge=self.e['oficio_upr'].get(), conductor=self.conductor, anexos=self.anexos)
+            r = self._llamar(CG.registrar, **kw)
+        except CG.ErrorControlGlosas as ex:
+            messagebox.showerror('No se pudo guardar', str(ex), parent=self); return
+        if r is None: return
+        detalle = f'Estado: {r["estado"]}.'
+        if r['carpeta']: detalle += f'\n\nRepositorio:\n{r["carpeta"]}'
+        messagebox.showinfo('Cumplimiento registrado', detalle, parent=self)
+        for k in ('fecha_inst', 'oficio_serv', 'fecha_min', 'oficio_upr', 'fecha_subse'):
+            self.e[k].delete(0, 'end')
+        self._limpiar_adjuntos()
         self.destroy()
         self.al_guardar()
 

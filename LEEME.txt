@@ -1,15 +1,23 @@
-AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 2.5b
+AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 2.5c
 ======================================================
 Al abrir aparece la ventana de bienvenida; el botón "Informe de Ejecución Presupuestaria" abre este agente.
 
-CONTROL Y SEGUIMIENTO GLOSAS (versión 2.5b)
+CONTROL Y SEGUIMIENTO GLOSAS (versión 2.5c)
   - Botón "Control y Seguimiento Glosas" en la bienvenida. La primera vez, pulse "Configurar libro…" y elija el
-    archivo "Sistema Control Glosas MINAGRI 2027.xlsx" de la carpeta compartida de UPROGE.
+    archivo "Sistema Control Glosas MINAGRI 2027.xlsx" de la carpeta compartida de UPROGE. Con "Configurar
+    repositorio…" elija la carpeta donde se guardan los archivos.
   - Visor de plazos, insumos por entregar y pendientes de los próximos 60 días. Doble clic sobre un insumo lo
-    marca como recibido.
-  - "Ingreso de cumplimiento de Glosas": tipo, partida, capítulo, programa, glosa, entrega, resultado y N° de
-    oficios. Para SUBSE (respuesta por correo) solo se registra la fecha. Antes de cada cambio se guarda una copia
-    en la carpeta respaldos. El libro debe estar cerrado en Excel para poder guardar.
+    marca como recibido con la fecha de hoy.
+  - "Ingreso de cumplimiento de Glosas":
+      · Institucional: fecha y N° del oficio del servicio, Oficio Conductor (PDF) y Anexos.
+      · Ministerial: primero el insumo (servicio, archivo y fecha del correo); luego el oficio UPROGE (N°, fecha,
+        PDF y anexos).
+      · SUBSE: solo la fecha del correo.
+  - Los archivos quedan en Repositorio / Periodo / Servicio / Glosa, con nombres del tipo
+    "ORD 123 - INDAP - 13.03.01 G03.pdf". Si ya existe un archivo con ese nombre, el agente pregunta antes de
+    reemplazarlo.
+  - Antes de cada cambio se guarda una copia del libro en la carpeta respaldos. El libro debe estar cerrado en
+    Excel para poder guardar.
 
 Genera "MINAGRI Consolidado a <Mes> <Año> - AGENTE.xlsx" (Base Consolidada, Base Glosas, borrador de
 Ideas Fuerza, Análisis mensual, Control y Validación) a partir de los 12 informes del mes y las 6
