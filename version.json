@@ -1,30 +1,11 @@
 {
   "programa": "Agentes de Apoyo a la Gestión – UPROGE",
-  "version": "2.7",
+  "version": "2.7b",
   "fecha": "01-12-2026",
   "cambios": [
-    "[Crítica] Control de Glosas: la columna Estado ya no se digita. Se calcula con el N° y la fecha del oficio, el vencimiento y el Resultado de la revisión (nueva columna AC: Sin / Con observación), así que no hay estados mal escritos que descuadren los conteos",
-    "[Media] Insumos de servicios: al recibirse se guarda la fecha del correo como fecha real (antes era texto). Pendiente, Recibido y No aplica quedan normalizados",
-    "[Media] Libro de glosas: nueva hoja BD_GLOSAS, una fila por entrega y con encabezados en la fila 5, lista para conectar Power BI",
-    "[Media] Libro de glosas: nueva hoja INFORME con selector de período: cumplimiento por responsable, insumos por servicio, por tipo de gestión y por período",
-    "[Media] Control de Glosas: botón \"Guardar corte mensual\" que guarda una foto del estado de todas las entregas en las hojas HISTORIAL y CORTES, para ver la evolución mes a mes",
-    "[Media] Control de Glosas: botón \"Actualizar estructura del libro\" que lleva un libro de la versión anterior a la nueva estructura sin borrar datos (antes guarda una copia de respaldo)",
-    "[Baja] Los rangos de las fórmulas del libro llegan hasta la fila 2000 para admitir entregas nuevas",
-    "[Baja] Corregido el historial de versiones: no mostraba su contenido al abrirlo desde la bienvenida",
-    "[Baja] Quitados de la ventana del Informe de Ejecución los botones \"Actualizaciones\" e \"Historial de versiones\"; ahora están en la bienvenida, en tamaño pequeño, con el botón \"Actualizar\"",
-    "[Crítica] Control y Seguimiento Glosas: el cumplimiento se registra por glosa y guarda los archivos en el Repositorio (Periodo / Servicio / Glosa): oficio conductor en PDF con el nombre \"ORD N - Servicio - Glosa\" y anexos",
-    "[Media] Ingreso de cumplimiento de Glosas: el combo muestra solo el N° de glosa (G#) y debajo aparece la materia completa; las glosas institucionales piden solo la fecha y el N° del oficio del servicio",
-    "[Media] Ministerial: registro del insumo recibido (servicio, archivo y fecha del correo) y del oficio UPROGE (N°, fecha, PDF y anexos); el insumo queda con su fecha en el libro",
-    "[Baja] Botón \"Configurar repositorio…\" para elegir la carpeta del Repositorio",
-    "[Media] Control y Seguimiento Glosas: botón \"Configurar libro…\" para elegir el archivo de control con el explorador (se revisa antes de guardar la ruta), en lugar de editar config.ini a mano",
-    "[Baja] Botón de Ejecución renombrado \"Informe de Ejecución Presupuestaria\", sin la mención a Power BI en la bienvenida ni en la ventana",
-    "[Media] Nuevo agente \"Control y Seguimiento Glosas\" (botón en la bienvenida): visor de plazos, insumos por entregar y pendientes de los próximos 60 días, con las vencidas sin cumplir siempre a la vista",
-    "[Media] Ventana \"Ingreso de cumplimiento de Glosas\": tipo de glosa, partida, capítulo, programa, glosa de información, entrega, resultado y N° de oficios del servicio y de UPROGE; SUBSE solo registra la fecha del correo",
-    "[Baja] Antes de cada cambio, el agente guarda una copia de respaldo del libro de control en la carpeta respaldos; la ruta del libro va en config.ini (archivo_control_glosas)",
-    "[Media] Reporte Mensualizado (botón \"Reporte Mensualizado\"): estado de ejecución de Ingresos y Gastos mes a mes, con el formato del reporte Power BI \"Estado de Ejecución Presupuestaria\" (tarjetas, tabla Subtítulo > Ítem > Asignación, devengo mensual por servicio, % de cumplimiento por periodo, devengo y presupuesto por periodo e indicador circular), en un solo archivo HTML que funciona sin internet. El % de cumplimiento se calcula sobre el presupuesto vigente",
-    "[Media] El reporte arma la serie con los consolidados de cada mes ya guardados en las carpetas (oficial publicado o, si no hay, el del agente) y muestra cuál se usó en cada mes; si falta un mes lo avisa antes de generar y lo marca \"s/i\"",
-    "[Baja] Botones de resultado en dos filas (los informes HTML y \"Aprobar y publicar…\" en la segunda) y pie de la ventana más compacto: con la ventana en su tamaño mínimo ya no quedan botones fuera de la vista",
-    "[Baja] Mapa del dashboard sin internet (límites regionales dentro del archivo) y corrección del botón \"Generar Dashboard\", publicadas como ajustes de la 2.0"
+    "[Media] Las ventanas se ajustan a la resolución y al tamaño de la pantalla: la fuente y la altura de las filas escalan según el alto de la pantalla, y ninguna ventana nace más grande que la pantalla",
+    "[Media] Ventanas redimensionables: el Control de Glosas y el Informe de Ejecución se pueden agrandar o reducir hasta un tamaño mínimo; el formulario de Ingreso de cumplimiento tiene barra de desplazamiento",
+    "[Baja] Control de Glosas: la ventana toma el ancho del contenido (sin cortar botones) y la descripción del pie ya no empuja los botones fuera de la vista"
   ],
   "actualiza_catalogo": false
 }

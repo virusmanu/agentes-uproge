@@ -7,12 +7,13 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog, font as tkfont
 import control_glosas_datos as CG
 import control_glosas_libro as LIB
+import pantalla as PNT
 
 AZUL = '#006fb3'; AZUL_OSC = '#0a132d'; AZUL_CLARO = '#a8b7c7'; ROJO = '#fe6565'; AMARILLO = '#f2c728'
 GRIS_FONDO = '#f8f9fa'; GRIS_BORDE = '#dee2e6'; GRIS_TEXTO = '#4a4a4a'; GRIS_SUAVE = '#6c757d'; BLANCO = '#ffffff'
 RAIZ_AGENTE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RECURSOS = os.path.join(RAIZ_AGENTE, 'recursos')
-VERSION_GLOSAS = '2.7'
+VERSION_GLOSAS = '2.7b'
 FMT = '%d-%m-%Y'
 
 
@@ -35,11 +36,15 @@ class ControlGlosas(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title('Control y Seguimiento Glosas – Partida 13')
-        self.geometry('1120x730'); self.minsize(1040, 690); self.configure(bg=GRIS_FONDO)
+        self.configure(bg=GRIS_FONDO)
+        k = PNT.escala(self); self._ideal = (round(1120 * k), round(730 * k))
+        PNT.tamano(self, self._ideal[0], self._ideal[1], round(900 * k), round(600 * k))
         self.volver_al_inicio = False
         self.datos = None; self.vista = None
         self._fuentes(); self._estilos(); self._icono()
         self._cabecera(); self._cuerpo(); self._pie()
+        self.bind('<Configure>', self._al_cambiar_tamano)
+        self.after_idle(self._ajustar_ancho)
         self.after(100, self.recargar)
 
     # ------------------------------------------------------------ apariencia
@@ -47,8 +52,9 @@ class ControlGlosas(tk.Tk):
         fam = set(tkfont.families())
         base = next((f for f in ('Roboto', 'Segoe UI', 'Arial', 'Helvetica') if f in fam), 'TkDefaultFont')
         tit = next((f for f in ('Roboto Slab', base) if f in fam), base)
-        self.f = {'normal': (base, 10), 'chica': (base, 9), 'neg': (base, 10, 'bold'), 'titulo': (tit, 17, 'bold'),
-                  'sub': (base, 10), 'boton': (base, 11, 'bold'), 'num': (base, 16, 'bold'), 'numlbl': (base, 9)}
+        k = PNT.escala(self); T = lambda n: PNT.tam(n, k)
+        self.f = {'normal': (base, T(10)), 'chica': (base, T(9)), 'neg': (base, T(10), 'bold'), 'titulo': (tit, T(17), 'bold'),
+                  'sub': (base, T(10)), 'boton': (base, T(11), 'bold'), 'num': (base, T(16), 'bold'), 'numlbl': (base, T(9))}
 
     def _estilos(self):
         s = ttk.Style(self)
@@ -60,7 +66,7 @@ class ControlGlosas(tk.Tk):
         s.configure('Secundario.TButton', foreground=AZUL, background=BLANCO, bordercolor=AZUL, borderwidth=1, padding=(12, 6))
         s.map('Secundario.TButton', background=[('active', '#e6f1f8')])
         s.configure('TCombobox', padding=5); s.configure('TEntry', padding=5)
-        s.configure('Treeview', rowheight=26, font=self.f['normal'], background=BLANCO, fieldbackground=BLANCO, bordercolor=GRIS_BORDE)
+        s.configure('Treeview', rowheight=PNT.tam(26, PNT.escala(self)), font=self.f['normal'], background=BLANCO, fieldbackground=BLANCO, bordercolor=GRIS_BORDE)
         s.configure('Treeview.Heading', font=self.f['neg'], background=AZUL_OSC, foreground=BLANCO, relief='flat', padding=6)
         s.map('Treeview.Heading', background=[('active', AZUL_OSC)])
         s.configure('TNotebook', background=BLANCO, borderwidth=0)
@@ -116,8 +122,9 @@ class ControlGlosas(tk.Tk):
         marco = tk.Frame(pag, bg=BLANCO); marco.pack(fill='both', expand=True)
         arb = ttk.Treeview(marco, columns=cols, show='headings', selectmode='browse')
         sb = ttk.Scrollbar(marco, orient='vertical', command=arb.yview); arb.configure(yscrollcommand=sb.set)
+        k = PNT.escala(self)
         for c, w in zip(cols, anchos):
-            arb.heading(c, text=c); arb.column(c, width=w, anchor='w', stretch=c in ('Materia', 'Insumos pendientes'))
+            arb.heading(c, text=c); arb.column(c, width=max(60, round(w * k)), minwidth=60, anchor='w', stretch=True)
         arb.pack(side='left', fill='both', expand=True); sb.pack(side='right', fill='y')
         arb.tag_configure('vencida', background='#f8d7da'); arb.tag_configure('proxima', background='#fff3cd')
         return arb
@@ -125,12 +132,25 @@ class ControlGlosas(tk.Tk):
     def _pie(self):
         pie = tk.Frame(self, bg=GRIS_FONDO, padx=24, pady=8); pie.pack(fill='x', side='bottom')
         self.lbl_pie = tk.Label(pie, text='', font=self.f['chica'], bg=GRIS_FONDO, fg=GRIS_SUAVE)
-        self.lbl_pie.pack(side='left')
+        self.lbl_pie.pack(side='top', anchor='w', fill='x', pady=(0, 6))   # descripción en su propia fila
         ttk.Button(pie, text='Actualizar', style='Secundario.TButton', command=self.recargar).pack(side='right')
         ttk.Button(pie, text='Guardar corte mensual', style='Secundario.TButton', command=self.guardar_corte_mensual).pack(side='right', padx=(0, 8))
         ttk.Button(pie, text='Actualizar estructura del libro', style='Secundario.TButton', command=self.actualizar_estructura).pack(side='right', padx=(0, 8))
         ttk.Button(pie, text='Configurar libro…', style='Secundario.TButton', command=self.configurar_libro).pack(side='right', padx=(0, 8))
         ttk.Button(pie, text='Configurar repositorio…', style='Secundario.TButton', command=self.configurar_repositorio).pack(side='right', padx=(0, 8))
+
+    def _ajustar_ancho(self):
+        """Si el contenido pide más ancho que la ventana (pantallas chicas), la ventana se ensancha hasta donde quepa."""
+        self.update_idletasks()
+        maxw = int(self.winfo_screenwidth() * PNT.MARGEN); maxh = int(self.winfo_screenheight() * PNT.MARGEN)
+        w = min(max(self._ideal[0], self.winfo_reqwidth()), maxw)
+        h = min(max(self._ideal[1], self.winfo_reqheight()), maxh)
+        self.geometry(f'{w}x{h}')
+
+    def _al_cambiar_tamano(self, e):
+        if e.widget is not self: return
+        ancho = max(320, self.winfo_width() - 90)
+        self.lbl_pie.configure(wraplength=ancho); self.aviso.configure(wraplength=ancho)
 
     def actualizar_estructura(self):
         ruta = CG.ruta_libro()
@@ -291,13 +311,25 @@ class IngresoGlosa(tk.Toplevel):
     def __init__(self, padre, datos, al_guardar):
         super().__init__(padre)
         self.title('Ingreso de cumplimiento de Glosas'); self.configure(bg=BLANCO)
-        self.resizable(False, False); self.transient(padre)
+        self.resizable(True, True); self.transient(padre)
+        self.minsize(640, 360)
         self.datos = datos; self.al_guardar = al_guardar
         self.capitulos_map = {}; self.glosas_map = {}; self.entregas_map = {}; self.servicios_map = []
         self.entrega_sel = None
         self.conductor = None; self.anexos = []; self.insumo_archivo = None
         self.e = {}; self.lbl_adj = {}
-        p = tk.Frame(self, bg=BLANCO, padx=26, pady=18); p.pack(fill='both', expand=True)
+        # El formulario va en un marco con desplazamiento: en pantallas bajas no se corta
+        marco = tk.Frame(self, bg=BLANCO); marco.pack(fill='both', expand=True)
+        self.lienzo = tk.Canvas(marco, bg=BLANCO, highlightthickness=0, bd=0)
+        barra = ttk.Scrollbar(marco, orient='vertical', command=self.lienzo.yview)
+        self.lienzo.configure(yscrollcommand=barra.set)
+        barra.pack(side='right', fill='y'); self.lienzo.pack(side='left', fill='both', expand=True)
+        p = tk.Frame(self.lienzo, bg=BLANCO, padx=26, pady=18)
+        self._win_form = self.lienzo.create_window((0, 0), window=p, anchor='nw')
+        p.bind('<Configure>', lambda e: self.lienzo.configure(scrollregion=self.lienzo.bbox('all')))
+        self.lienzo.bind('<Configure>', lambda e: self.lienzo.itemconfigure(self._win_form, width=e.width))
+        self.bind('<MouseWheel>', lambda e: self.lienzo.yview_scroll(int(-e.delta / 120), 'units'))
+        self.after_idle(self._dimensionar)
         tk.Label(p, text='Ingreso de cumplimiento de Glosas', font=('Arial', 14, 'bold'), bg=BLANCO, fg=AZUL_OSC)\
             .grid(row=0, column=0, columnspan=3, sticky='w', pady=(0, 12))
         self.c = {}
@@ -343,6 +375,13 @@ class IngresoGlosa(tk.Toplevel):
         self.wait_visibility(); self.grab_set()
 
     # ------------------------------------------------------------ bloques según el tipo
+    def _dimensionar(self):
+        self.update_idletasks()
+        k = PNT.escala(self); sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        w = min(self.lienzo.winfo_children()[0].winfo_reqwidth() + 40, int(sw * PNT.MARGEN))
+        h = min(self.lienzo.winfo_children()[0].winfo_reqheight() + 16, int(sh * PNT.MARGEN))
+        self.geometry(f'{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h) // 3)}')
+
     def _entrada(self, parent, r, etiqueta, clave, ancho=18, nota=None):
         tk.Label(parent, text=etiqueta, bg=BLANCO, fg=GRIS_TEXTO).grid(row=r, column=0, sticky='w', padx=(0, 14), pady=4)
         w = ttk.Entry(parent, width=ancho); w.grid(row=r, column=1, sticky='w', pady=4)

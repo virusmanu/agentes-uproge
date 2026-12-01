@@ -4,6 +4,7 @@ import os, sys, json, threading, queue, traceback, subprocess, datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog, font as tkfont
+import pantalla as PNT
 
 try:
     from proceso import *
@@ -47,13 +48,24 @@ VIGILAR_MS = 3 * 60 * 1000   # cada cuánto se revisa si llegaron los informes d
 
 
 class App(tk.Tk):
+    def _ajustar_ancho(self):
+        """Ancho minimo para que quepa el contenido, sin pasar de la pantalla disponible."""
+        self.update_idletasks()
+        maxw = int(self.winfo_screenwidth() * PNT.MARGEN); maxh = int(self.winfo_screenheight() * PNT.MARGEN)
+        w = min(max(self._ideal[0], self.winfo_reqwidth()), maxw)
+        h = min(max(self._ideal[1], self.winfo_reqheight()), maxh)
+        self.geometry(f'{w}x{h}')
+
     def __init__(self):
         super().__init__()
         self.title('Agente de Ejecución Presupuestaria MINAGRI')
-        self.geometry('1120x730'); self.minsize(1040, 690); self.configure(bg=GRIS_FONDO)
+        self.configure(bg=GRIS_FONDO)
+        k = PNT.escala(self); self._ideal = (round(1120 * k), round(730 * k))
+        PNT.tamano(self, self._ideal[0], self._ideal[1], round(900 * k), round(600 * k))
         self.cola = queue.Queue(); self.trabajando = False; self.resultado = None; self.estado = None; self.volver_al_inicio = False
         self._fuentes(); self._estilos(); self._icono()
         self._cabecera(); self._cuerpo(); self._pie()
+        self.after_idle(self._ajustar_ancho); self.after(400, self._ajustar_ancho)
         if ERROR_INICIO is not None:
             messagebox.showerror('Faltan componentes', 'El agente no pudo iniciar. Ejecute primero "1_INSTALAR.bat".\n\nDetalle: ' + str(ERROR_INICIO))
             self.destroy(); return
@@ -82,8 +94,9 @@ class App(tk.Tk):
         fam = set(tkfont.families())
         base = next((f for f in ('Roboto', 'Segoe UI', 'Arial', 'Helvetica') if f in fam), 'TkDefaultFont')
         tit = next((f for f in ('Roboto Slab', base) if f in fam), base)
-        self.f = {'normal': (base, 10), 'chica': (base, 9), 'neg': (base, 10, 'bold'), 'paso': (tit, 13, 'bold'),
-                  'titulo': (tit, 17, 'bold'), 'sub': (base, 10), 'boton': (base, 11, 'bold'), 'num': (base, 10)}
+        k = PNT.escala(self); T = lambda n: PNT.tam(n, k)
+        self.f = {'normal': (base, T(10)), 'chica': (base, T(9)), 'neg': (base, T(10), 'bold'), 'paso': (tit, T(13), 'bold'),
+                  'titulo': (tit, T(17), 'bold'), 'sub': (base, T(10)), 'boton': (base, T(11), 'bold'), 'num': (base, T(10))}
 
     def _estilos(self):
         s = ttk.Style(self)
@@ -103,7 +116,7 @@ class App(tk.Tk):
         s.configure('Pie.TButton', foreground=AZUL, background=BLANCO, bordercolor=AZUL, borderwidth=1, padding=(8, 5))
         s.map('Pie.TButton', background=[('active', '#e6f1f8'), ('disabled', BLANCO)], foreground=[('disabled', AZUL_CLARO)])
         s.configure('TCombobox', padding=6); s.configure('TEntry', padding=6)
-        s.configure('Treeview', rowheight=26, font=self.f['num'], background=BLANCO, fieldbackground=BLANCO, bordercolor=GRIS_BORDE)
+        s.configure('Treeview', rowheight=PNT.tam(26, PNT.escala(self)), font=self.f['num'], background=BLANCO, fieldbackground=BLANCO, bordercolor=GRIS_BORDE)
         s.configure('Treeview.Heading', font=self.f['neg'], background=AZUL_OSC, foreground=BLANCO, relief='flat', padding=6)
         s.map('Treeview.Heading', background=[('active', AZUL_OSC)])
         s.configure('Horizontal.TProgressbar', troughcolor='#e9ecef', background=AZUL, bordercolor='#e9ecef', lightcolor=AZUL, darkcolor=AZUL, thickness=14)
@@ -946,7 +959,7 @@ class Actualizaciones(tk.Toplevel):
     def __init__(self, app):
         super().__init__(app); self.app = app
         self.title('Actualizaciones del agente'); self.configure(bg=BLANCO, padx=22, pady=18); self.transient(app); self.grab_set()
-        self.geometry('760x560'); self.minsize(700, 520)
+        PNT.tamano(self, 760, 560, 640, 460)
         v = ACT.leer_version()
         ttk.Label(self, text=f'Versión instalada: {v.get("version", VERSION)}', style='Paso.TLabel').pack(anchor='w')
         ttk.Label(self, text=f'Fecha: {v.get("fecha", "") or "sin registro"}', style='Suave.TLabel').pack(anchor='w')
@@ -1048,7 +1061,7 @@ class HistorialVersiones(tk.Toplevel):
              'paso': ('TkDefaultFont', 13, 'bold')}
         F.update({k: v for k, v in getattr(app, 'f', {}).items() if k in F})
         self.title('Historial de versiones'); self.configure(bg=BLANCO); self.transient(parent or app)
-        self.geometry('640x520'); self.minsize(520, 380)
+        PNT.tamano(self, 640, 520, 480, 360)
         try:
             with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'historial.json'), encoding='utf-8') as f:
                 versiones = json.load(f)
@@ -1120,7 +1133,7 @@ class HistorialVersiones(tk.Toplevel):
 
 class VerIdeas(tk.Toplevel):
     def __init__(self, app, r):
-        super().__init__(app); self.title(f'Ideas Fuerza – borrador {r["nombre"]}'); self.geometry('900x640'); self.configure(bg=BLANCO)
+        super().__init__(app); self.title(f'Ideas Fuerza – borrador {r["nombre"]}'); PNT.tamano(self, 900, 640, 640, 460); self.configure(bg=BLANCO)
         ideas = r['ideas']
         top = tk.Frame(self, bg=BLANCO, padx=16, pady=12); top.pack(fill='x')
         ttk.Label(top, text='Borrador de Ideas Fuerza', style='Paso.TLabel').pack(anchor='w')
@@ -1165,7 +1178,7 @@ class VentanaCatalogo(tk.Toplevel):
     """Lo que el mes trae y el Catálogo Maestro no tiene: se completa aquí y se agrega al catálogo."""
     def __init__(self, app, pendientes):
         super().__init__(app); self.app = app; self.title('Agregar al Catálogo Maestro'); self.configure(bg=BLANCO)
-        self.transient(app); self.geometry('880x520')
+        self.transient(app); PNT.tamano(self, 880, 520, 640, 400)
         import editor_catalogo as EC
         self.EC = EC; self.pend = pendientes
         try: self.op = EC.opciones(app.cfg['catalogo'])

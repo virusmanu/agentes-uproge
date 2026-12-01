@@ -1,5 +1,26 @@
 [
  {
+  "version": "2.7b",
+  "fecha": "01-12-2026",
+  "tipo": "Menor",
+  "criticidad": "Media",
+  "resumen": "Ventanas adaptables a la resolución de la pantalla (fuentes y tamaño) y redimensionables; el formulario de Ingreso con desplazamiento.",
+  "cambios": [
+   {
+    "criticidad": "Media",
+    "texto": "Las ventanas se ajustan a la resolución y al tamaño de la pantalla: la fuente y la altura de las filas escalan según el alto de la pantalla, y ninguna ventana nace más grande que la pantalla"
+   },
+   {
+    "criticidad": "Media",
+    "texto": "Ventanas redimensionables: el Control de Glosas y el Informe de Ejecución se pueden agrandar o reducir hasta un tamaño mínimo; el formulario de Ingreso de cumplimiento tiene barra de desplazamiento"
+   },
+   {
+    "criticidad": "Baja",
+    "texto": "Control de Glosas: la ventana toma el ancho del contenido (sin cortar botones) y la descripción del pie ya no empuja los botones fuera de la vista"
+   }
+  ]
+ },
+ {
   "version": "2.7",
   "fecha": "01-12-2026",
   "tipo": "Menor",

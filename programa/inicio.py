@@ -6,6 +6,7 @@ import os, sys, json, threading, subprocess, configparser
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tkinter as tk
 from tkinter import ttk, messagebox, font as tkfont
+import pantalla as PNT
 import actualizador as ACT
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -196,7 +197,8 @@ class Bienvenida(tk.Tk):
         fam = set(tkfont.families())
         base = next((f for f in ('Roboto', 'Segoe UI', 'Arial', 'Helvetica') if f in fam), 'TkDefaultFont')
         tit = next((f for f in ('Roboto Slab', base) if f in fam), base)
-        self.f = {'titulo': (tit, 20, 'bold'), 'sub': (base, 13), 'boton': (base, 12, 'bold'), 'chica': (base, 9)}
+        k = PNT.escala(self); T = lambda n: PNT.tam(n, k)
+        self.f = {'titulo': (tit, T(20), 'bold'), 'sub': (base, T(13)), 'boton': (base, T(12), 'bold'), 'chica': (base, T(9))}
 
     def _icono(self):
         p = os.path.join(RECURSOS, 'agente.png')

@@ -1,6 +1,13 @@
-AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 2.7
+AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 2.7b
 ========================================
 Al abrir aparece la ventana de bienvenida; el botón "Informe de Ejecución Presupuestaria" abre este agente.
+
+VENTANAS Y PANTALLA (versión 2.7b)
+  - Las ventanas se ajustan a la resolución de la pantalla donde se ejecutan: el tamaño de letra y de filas crece
+    o disminuye según la altura de la pantalla, y ninguna ventana queda más grande que la pantalla.
+  - Las ventanas del Control de Glosas y del Informe de Ejecución se pueden agrandar o reducir con el mouse.
+  - El formulario de Ingreso de cumplimiento de Glosas tiene barra de desplazamiento; con la rueda del mouse
+    se baja por el formulario.
 
 CONTROL Y SEGUIMIENTO GLOSAS (versión 2.7)
   - Botón "Control y Seguimiento Glosas" en la bienvenida. La primera vez, pulse "Configurar libro…" y elija el
