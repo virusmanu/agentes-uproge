@@ -1,6 +1,15 @@
-AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 2.1
+AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 2.5
 ====================================================
 Al abrir aparece la ventana de bienvenida; el botón "Ejecución Presupuestaria - Power BI" abre este agente.
+
+CONTROL Y SEGUIMIENTO GLOSAS (versión 2.5)
+  - Botón "Control y Seguimiento Glosas" en la bienvenida. Requiere la ruta del libro "Sistema Control Glosas
+    MINAGRI 2027.xlsx" en config.ini, clave archivo_control_glosas (carpeta compartida de UPROGE).
+  - Visor de plazos, insumos por entregar y pendientes de los próximos 60 días. Doble clic sobre un insumo lo
+    marca como recibido.
+  - "Ingreso de cumplimiento de Glosas": tipo, partida, capítulo, programa, glosa, entrega, resultado y N° de
+    oficios. Para SUBSE (respuesta por correo) solo se registra la fecha. Antes de cada cambio se guarda una copia
+    en la carpeta respaldos. El libro debe estar cerrado en Excel para poder guardar.
 
 Genera "MINAGRI Consolidado a <Mes> <Año> - AGENTE.xlsx" (Base Consolidada, Base Glosas, borrador de
 Ideas Fuerza, Análisis mensual, Control y Validación) a partir de los 12 informes del mes y las 6

@@ -1,8 +1,11 @@
 {
   "programa": "Agentes de Apoyo a la Gestión – UPROGE",
-  "version": "2.1",
-  "fecha": "18-11-2026",
+  "version": "2.5",
+  "fecha": "01-12-2026",
   "cambios": [
+    "[Media] Nuevo agente \"Control y Seguimiento Glosas\" (botón en la bienvenida): visor de plazos, insumos por entregar y pendientes de los próximos 60 días, con las vencidas sin cumplir siempre a la vista",
+    "[Media] Ventana \"Ingreso de cumplimiento de Glosas\": tipo de glosa, partida, capítulo, programa, glosa de información, entrega, resultado y N° de oficios del servicio y de UPROGE; SUBSE solo registra la fecha del correo",
+    "[Baja] Antes de cada cambio, el agente guarda una copia de respaldo del libro de control en la carpeta respaldos; la ruta del libro va en config.ini (archivo_control_glosas)",
     "[Media] Reporte Mensualizado (botón \"Reporte Mensualizado\"): estado de ejecución de Ingresos y Gastos mes a mes, con el formato del reporte Power BI \"Estado de Ejecución Presupuestaria\" (tarjetas, tabla Subtítulo > Ítem > Asignación, devengo mensual por servicio, % de cumplimiento por periodo, devengo y presupuesto por periodo e indicador circular), en un solo archivo HTML que funciona sin internet. El % de cumplimiento se calcula sobre el presupuesto vigente",
     "[Media] El reporte arma la serie con los consolidados de cada mes ya guardados en las carpetas (oficial publicado o, si no hay, el del agente) y muestra cuál se usó en cada mes; si falta un mes lo avisa antes de generar y lo marca \"s/i\"",
     "[Baja] Botones de resultado en dos filas (los informes HTML y \"Aprobar y publicar…\" en la segunda) y pie de la ventana más compacto: con la ventana en su tamaño mínimo ya no quedan botones fuera de la vista",

@@ -1,8 +1,9 @@
 # Agentes de Apoyo a la Gestión – UPROGE
 
-Programa de escritorio de la Unidad de Programación y Gestión Presupuestaria (UPROGE) del Ministerio de Agricultura de Chile. Reúne agentes que automatizan informes presupuestarios. Por ahora trae uno:
+Programa de escritorio de la Unidad de Programación y Gestión Presupuestaria (UPROGE) del Ministerio de Agricultura de Chile. Reúne agentes que automatizan informes presupuestarios. Por ahora trae dos:
 
 - **Ejecución Presupuestaria - Power BI**: arma el consolidado mensual MINAGRI que alimenta el Informe de Ejecución en Power BI, a partir de los informes de SIGFE/ERP de los servicios y de las planillas de Presupuesto Vigente.
+- **Control y Seguimiento Glosas** (desde la 2.5): muestra los plazos, los insumos por pedir y los pendientes de las glosas de información de la Partida 13 en los próximos 60 días, y registra el cumplimiento de cada entrega en el libro de control de UPROGE (ruta en `config.ini`, clave `archivo_control_glosas`). El libro no forma parte de este repositorio.
 
 ## Qué hay en este repositorio
 
