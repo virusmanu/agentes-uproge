@@ -12,7 +12,14 @@ Reglas:
   articulado o la revisión de UPROGE la fije.
 - SUBSE recibe sus respuestas por correo: se registra solo la fecha del correo, sin N° de oficio.
 """
-import os, re, shutil, datetime, configparser
+import os, re, shutil, datetime, configparser, contextlib, getpass, hashlib, json
+
+VERSION_AGENTE = '2.8'
+MOD_HDR, QUIEN_HDR = 'Última modificación', 'Modificado por'
+COL_MOD, COL_QUIEN = 30, 31                    # SEGUIMIENTO_2027, columnas AD y AE
+TIPOS_REPORTE = ['Articulado (pendiente de carga)', 'Glosa ministerial', 'Glosa institucional', 'Externo (Hacienda/DIPRES)']
+BLOQUEO = '.bloqueo_control_glosas.json'
+MINUTOS_BLOQUEO = 30
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(RAIZ, 'config.ini')
@@ -101,6 +108,56 @@ def es_version_2(wb):
             and wb['SEGUIMIENTO_2027'].cell(5, 29).value == 'Resultado de la revisión')
 
 
+def tipo_reporte(nivel):
+    """Categoría de reporte para el dashboard: articulado, glosa ministerial, institucional o externo."""
+    n = _txt(nivel)
+    if n.startswith('Articulado'): return TIPOS_REPORTE[0]
+    if n.startswith('Ministerial'): return TIPOS_REPORTE[1]
+    if n.startswith('Institucional'): return TIPOS_REPORTE[2]
+    if n.startswith('Externo'): return TIPOS_REPORTE[3]
+    return 'Sin clasificar'
+
+
+def usuario():
+    try:
+        return getpass.getuser()
+    except Exception:
+        return os.environ.get('USERNAME') or os.environ.get('USER') or 'desconocido'
+
+
+@contextlib.contextmanager
+def bloqueo_libro(ruta):
+    """Aviso de uso compartido (SharePoint): impide que dos personas escriban a la vez desde el agente.
+    Es un bloqueo de aviso: no reemplaza el control de versiones de SharePoint."""
+    carpeta, nombre = os.path.split(ruta)
+    if os.path.exists(os.path.join(carpeta, '~$' + nombre)):
+        raise ErrorControlGlosas('El libro está abierto en Excel por alguien. Pida que lo cierre y vuelva a intentar.')
+    lock = os.path.join(carpeta, BLOQUEO)
+    yo, ahora = usuario(), datetime.datetime.now()
+    if os.path.exists(lock):
+        try:
+            with open(lock, encoding='utf-8') as f: d = json.load(f)
+            desde = datetime.datetime.fromisoformat(d.get('desde', '2000-01-01T00:00:00'))
+        except (OSError, ValueError):
+            d, desde = {}, datetime.datetime(2000, 1, 1)
+        if d.get('usuario') != yo and ahora - desde < datetime.timedelta(minutes=MINUTOS_BLOQUEO):
+            raise ErrorControlGlosas(f'El libro lo está usando {d.get("usuario")} desde las {desde:%H:%M}.\n\n'
+                                     'Espere a que termine o coordínelo con el equipo y vuelva a intentar.')
+    with open(lock, 'w', encoding='utf-8') as f:
+        json.dump({'usuario': yo, 'desde': ahora.isoformat(timespec='seconds')}, f)
+    try:
+        yield
+    finally:
+        try: os.remove(lock)
+        except OSError: pass
+
+
+def huella(filas):
+    """SHA-256 de (ID, estado, vencimiento) de un corte: permite verificar después que no se alteró."""
+    datos = [[f[0], f[1], f[2]] for f in filas]
+    return hashlib.sha256(json.dumps(datos, ensure_ascii=False, separators=(',', ':')).encode('utf-8')).hexdigest()
+
+
 def estado_de(e, hoy):
     """Mismo cálculo que la columna L del libro (fórmula): el agente lo replica para leer sin depender de Excel."""
     if e['periodo'] == 'Por evento':
@@ -161,6 +218,10 @@ def cargar(ruta):
         catalogo.append({'id_glosa': _txt(r[0]), 'nivel_ley': _txt(r[1]), 'servicio': _txt(r[2]), 'programa': _txt(r[3]),
                          'numero': _txt(r[4]), 'tipo': _txt(r[5]), 'genera': _txt(r[6]) == 'Sí',
                          'texto': _txt(r[10])})
+    prog = {c['id_glosa']: c['programa'] for c in catalogo}
+    for e in entregas:
+        e['programa'] = prog.get(e['id_glosa'], '') or 'Sin programa'
+        e['tipo_reporte'] = tipo_reporte(e['nivel'])
     dias = {}
     p = wb['PARAMETROS']
     dias['insumo'] = int(p['C6'].value or 15); dias['recordatorio'] = int(p['C7'].value or 10)
@@ -304,6 +365,10 @@ def _actualizar_fila(ruta, id_entrega, cambios):
         for col, val in cambios.items():
             celda = ws.cell(row=fila, column=col, value=val)
             if isinstance(val, datetime.datetime): celda.number_format = 'dd-mm-yyyy'
+        if ws.cell(5, COL_MOD).value == MOD_HDR:      # quién y cuándo cambió la fila (libro 2.8 o posterior)
+            ahora = ws.cell(row=fila, column=COL_MOD, value=datetime.datetime.now().replace(second=0, microsecond=0))
+            ahora.number_format = 'dd-mm-yyyy hh:mm'
+            ws.cell(row=fila, column=COL_QUIEN, value=usuario())
         return wb, fila
     except PermissionError:
         raise ErrorControlGlosas('El libro está abierto en Excel. Ciérrelo y vuelva a intentar.')
@@ -317,8 +382,8 @@ def _guardar_libro(wb, ruta):
         raise ErrorControlGlosas('El libro está abierto en Excel. Ciérrelo y vuelva a intentar.')
 
 
-def registrar(datos, id_entrega, resultado, fecha_oficio, oficio_servicio='', oficio_uproge='',
-              servicio=None, conductor=None, anexos=(), sobrescribir=False):
+def _registrar(datos, id_entrega, resultado, fecha_oficio, oficio_servicio='', oficio_uproge='',
+               servicio=None, conductor=None, anexos=(), sobrescribir=False):
     """Registra el cumplimiento de una entrega y guarda sus archivos en el repositorio.
     - Institucional: N° y fecha del oficio del servicio; el oficio conductor (PDF) va en
       Repositorio/Periodo/Servicio/Glosa, con el nombre 'ORD N - Servicio - Glosa.pdf'.
@@ -372,7 +437,7 @@ def registrar(datos, id_entrega, resultado, fecha_oficio, oficio_servicio='', of
     return {'estado': estado, 'respaldo': copia, 'carpeta': carpeta, 'archivos': [d for _, d in destinos]}
 
 
-def registrar_insumo(datos, id_entrega, servicio, fecha, archivo=None, sobrescribir=False):
+def _registrar_insumo(datos, id_entrega, servicio, fecha, archivo=None, sobrescribir=False):
     """Marca como recibido el insumo de un servicio (con la fecha del correo) y, si se adjunta,
     guarda el archivo en Repositorio/Periodo/Servicio/Glosa como 'Insumo - Servicio - Glosa - fecha'."""
     if servicio not in SERVICIOS_INSUMO: raise ErrorControlGlosas('Servicio no válido.')
@@ -400,7 +465,7 @@ def marcar_insumo(datos, id_entrega, servicio):
     return registrar_insumo(datos, id_entrega, servicio, datetime.date.today())
 
 
-def guardar_corte(datos, hoy=None):
+def _guardar_corte(datos, hoy=None):
     """Guarda una foto del estado de todas las entregas en HISTORIAL y un resumen en CORTES (valores fijos)."""
     import openpyxl
     hoy = hoy or datetime.date.today()
@@ -440,11 +505,53 @@ def guardar_corte(datos, hoy=None):
     pendientes = sum(1 for _, est, _ in filas if est in ('Pendiente', 'Sin fecha'))
     pct = round(cumplidas / len(aplicables), 4) if aplicables else None
     fc = ws_c.max_row + 1
+    huella_corte = huella([(e['id'], est, e['vence'].isoformat() if e['vence'] else None) for e, est, _ in filas])
     for j, v in enumerate([fecha_dt, len(aplicables), cumplidas, pendientes, vencidas, pct,
-                           datetime.datetime.now().replace(microsecond=0)], 1):
+                           datetime.datetime.now().replace(microsecond=0), VERSION_AGENTE, usuario(), huella_corte], 1):
         c = ws_c.cell(row=fc, column=j, value=v)
         if j in (1, 7): c.number_format = 'dd-mm-yyyy hh:mm' if j == 7 else 'dd-mm-yyyy'
         if j == 6: c.number_format = '0.0%'
     _guardar_libro(wb, datos['ruta'])
     return {'respaldo': copia, 'fecha': hoy, 'entregas': len(aplicables), 'cumplidas': cumplidas,
             'pendientes': pendientes, 'vencidas': vencidas, 'pct': pct}
+
+
+def registrar(datos, *args, **kwargs):
+    with bloqueo_libro(datos['ruta']):
+        return _registrar(datos, *args, **kwargs)
+
+
+def registrar_insumo(datos, id_entrega, servicio, fecha, archivo=None, sobrescribir=False):
+    with bloqueo_libro(datos['ruta']):
+        return _registrar_insumo(datos, id_entrega, servicio, fecha, archivo=archivo, sobrescribir=sobrescribir)
+
+
+def guardar_corte(datos, hoy=None):
+    with bloqueo_libro(datos['ruta']):
+        return _guardar_corte(datos, hoy=hoy)
+
+
+def verificar_cortes(ruta):
+    """Recalcula la huella de cada corte desde HISTORIAL y la compara con la guardada en CORTES.
+    Devuelve una lista de {fecha, ok, entregas, motivo}. Un corte sin huella es anterior a la versión 2.8."""
+    import openpyxl
+    wb = openpyxl.load_workbook(ruta, data_only=True)
+    if 'CORTES' not in wb.sheetnames or 'HISTORIAL' not in wb.sheetnames:
+        raise ErrorControlGlosas('El libro no tiene las hojas CORTES y HISTORIAL.')
+    por_fecha = {}
+    for r in wb['HISTORIAL'].iter_rows(min_row=6, values_only=True):
+        if not r[0] or not isinstance(r[0], datetime.datetime): continue
+        vence = r[6].date().isoformat() if isinstance(r[6], datetime.datetime) else None
+        por_fecha.setdefault(r[0].date(), []).append((_txt(r[1]), _txt(r[7]), vence))
+    resultados = []
+    for r in wb['CORTES'].iter_rows(min_row=6, values_only=True):
+        if not r[0] or not isinstance(r[0], datetime.datetime): continue
+        fecha = r[0].date()
+        filas = por_fecha.get(fecha, [])
+        if not r[9] or str(r[9]).startswith('sin huella'):
+            resultados.append({'fecha': fecha, 'ok': None, 'entregas': len(filas), 'motivo': 'Sin huella (corte anterior a la versión 2.8)'})
+            continue
+        ok = huella(filas) == _txt(r[9])
+        resultados.append({'fecha': fecha, 'ok': ok, 'entregas': len(filas),
+                           'motivo': 'Íntegro: coincide con la huella guardada' if ok else 'ALTERADO: no coincide con la huella guardada'})
+    return resultados

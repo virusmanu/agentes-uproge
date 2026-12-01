@@ -1,11 +1,11 @@
 {
-  "version": "2.7b",
+  "version": "2.8",
   "archivos": {
     "config.ini": "fda48022d26914dc040e38bdfedae3833f78827f09d69f5413ad0849e4bc834f",
-    "LEEME.txt": "2c3601947e64a1e46d2c176704aa55b1f772bd71a2bfa70d97f473a18b929862",
+    "LEEME.txt": "a10ae1ac25653bf5a34173515c0514b88310ed591c20d9d7fc8bd99ee2d1d68f",
     "3_ABRIR_AGENTE_VENTANA.bat": "f56cf3f07a428ac1b96daad8438c46eb902f26b244b83b207e3ef72010ebe5e6",
     "1_INSTALAR.bat": "1e1511bacfa68a0f997672d6ee8263ad47ea3417e0aa2a3076c9cddd46038d75",
-    "version.json": "f8a8592357ff0468023af89e885f47bd64762afb2811ec98ef2d8090d273c7a6",
+    "version.json": "5f84194ff40e6514dc928964f5b1a671e7429c559ec199e4078447fb88504dfa",
     "2_EJECUTAR_AGENTE.bat": "1f89b64e2188a0c319f854505bc98e0eebd72cb90dac6157afa47f3b3c65f7f4",
     "4_CREAR_ACCESO_DIRECTO_EN_ESCRITORIO.bat": "eb57a5b9faf526bf692880b89de98bdf9bb9531b580cf0a6f058e8725ca35324",
     "5_ACTUALIZAR_AGENTE.bat": "3af94e2a66a6ed5e3deca526acbbf331c37e6bd113f56754cfa812b570932d05",
@@ -20,12 +20,13 @@
     "programa/word.py": "74e296aae1d514bf81136fa9d01560e88ac080684db99211259fde5b45cb8a66",
     "programa/ventana.pyw": "5f4e6bb92e73953074e34d838bc2bfd22774e3687b013d185a7f0c96e66db8da",
     "programa/editor_catalogo.py": "e2730a60ebd57fb4f1e8dd0ed47e636a5878962e00552697a99ef81afa83eb10",
-    "programa/control_glosas_datos.py": "3e8714723c2e7c2f2ee959249ce7a3d366bc2fcbbb95f13a04192b309c160122",
+    "programa/control_glosas_datos.py": "71ca1fc333c60daa70813cb3d0db961585b534e6648db9537c2336d6187a0a6c",
     "programa/mensualizado.py": "89997189bb9964996814f21c05384e7a014bec3edd4356e291234ec964675cf2",
     "programa/gui_ejecucion.py": "1adce890747ff4ece4205721730ed97f0d15b52bf07263581c7040fe1550c5a3",
     "programa/firma.py": "5256313c93a3564f7266666411829ddb627c447e9ac42343652bd104b83055f6",
-    "programa/historial.json": "161d38f1e80529c95d2729be9ff10e50173df268658476eb929b073f17703e17",
-    "programa/control_glosas_libro.py": "bd6c21e857d109ae62394c1141a0ea90ef274a410d6fca5019aa864c369145a5",
+    "programa/historial.json": "210e43f2db3ff72a909caadb0fb38153ca8b2dd345907feebdb851842e4746ea",
+    "programa/control_glosas_libro.py": "a1e7751d028a67a707656e7b9c46b78aa6f4d6d091f97358da68b43381e4c954",
+    "programa/control_glosas_html.py": "cf5afd95f0077b5ced0056f0a30b7014fa039616ae575d6d49c6c6e70ff78874",
     "programa/actualizar.py": "8cc0744a6f637fd4cba54c149014995fa96af6a3818a5905b2558a7461d27aee",
     "programa/revision.py": "6a507c041dded2648075353692ddca18e403f43119a96d2ec1cbcb8a2cce6128",
     "programa/precision.py": "96c40d56f1924956ac45fd503d6e95437c11220a903ad9f19547413d9d229c5c",
@@ -37,7 +38,7 @@
     "programa/motor.py": "c9be8ec73d3b4678f4e93a88865bd2fe37bc2071f9b3524baaaca974d37da21d",
     "programa/actualizador.py": "ae621d3366d5011a6fa6b01458f9ad5fd28dda14ab94763720022162c3217dec",
     "programa/origen.json": "6c5b17a1f24eb4b0f3dd81f8a117473b96f855e998212c4b11f07b7238d7aba9",
-    "programa/control_glosas.py": "19b479d678527f67dd1206652ee7c144fea8678110b296ae791817e444ef7190",
+    "programa/control_glosas.py": "2ff4924b5f6c879169c7f90afcb4131c7525990257ef77529b09875dc6c3bbaf",
     "programa/bitacora.py": "cdfa76fe46bb52923dc7625abecaa912343edd24b00540ab6a8f90895c5509be",
     "programa/pbix.py": "14641a96edbc973aa54f408df15d48ec92e64e9194e34b33e1706de6a130f171",
     "programa/historia.py": "991fa5e388a86f78e5c5ab7b79d1713e1aaaf3b64f57fc90fdccadb289eb0cc9",
@@ -116,5 +117,5 @@
     "programa/_vendor/leaflet/LICENSE.txt": "53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb",
     "programa/_vendor/leaflet/leaflet.css": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6"
   },
-  "firma": "5a2d0a81f52d5e6c316cdf012de036a10e49d1b078dad75dbcc5e3b7afc923507b8f14bb4b1912177096b56c677b8d9907d33685a175143166088784fa945b0f"
+  "firma": "4473739844c69953a1c13a593806d6fbd4c56d4c8da2cea0e21d218946cf396678afd6d5396e70501c65c358af548802e570af455253e337b8441af54503a20b"
 }

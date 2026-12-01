@@ -51,6 +51,32 @@ def es_v2(wb):
             and wb['SEGUIMIENTO_2027'].cell(5, COL_AC).value == RESULTADO_HDR)
 
 
+ESTRUCTURA = '2.8'
+MARCA_ESTRUCTURA = 'Versión de la estructura del libro'
+
+
+def marca_estructura(wb):
+    """Versión de la estructura escrita en PARAMETROS (None si el libro es anterior a la marca)."""
+    ws = wb['PARAMETROS']
+    for r in range(1, ws.max_row + 1):
+        if ws.cell(r, 1).value == MARCA_ESTRUCTURA:
+            return str(ws.cell(r, 3).value or '')
+    return None
+
+
+def _escribir_marca(wb):
+    ws = wb['PARAMETROS']
+    fila = next((r for r in range(1, ws.max_row + 1) if ws.cell(r, 1).value == MARCA_ESTRUCTURA), ws.max_row + 2)
+    ws.cell(fila, 1, MARCA_ESTRUCTURA).font = _f(size=8, color='808080')
+    ws.cell(fila, 3, ESTRUCTURA).font = _f(size=8, color='808080')
+
+
+def es_v28(wb):
+    """Libro con la estructura de la versión 2.8 (trazabilidad, alertas, cortes con huella, controles del informe)."""
+    return ('DETALLE_ALERTAS' in wb.sheetnames and 'SEGUIMIENTO_2027' in wb.sheetnames
+            and marca_estructura(wb) == ESTRUCTURA)
+
+
 def _ultima_fila(ws):
     ultima = 5
     for r in range(6, ws.max_row + 1):
@@ -111,13 +137,15 @@ def _parametros_periodos(wb, periodos):
 
 
 def _crear_bd(wb, ultima):
+    if 'BD_GLOSAS' in wb.sheetnames: del wb['BD_GLOSAS']
     ws = wb.create_sheet('BD_GLOSAS')
     _titulo(ws, 'Base de datos de glosas (una fila por entrega)',
             'Tabla plana para Power BI. Todo se calcula desde SEGUIMIENTO_2027: no se digita aquí.')
     cols = ['ID entrega', 'Tipo de gestión', 'Responsable', 'Servicio (capítulo)', 'ID glosa', 'Periodicidad', 'Período',
             'Vencimiento', 'Estado', 'N° oficio', 'Fecha del oficio', 'Días de atraso', 'Resultado de la revisión',
-            'Insumos recibidos', 'Insumos pendientes', 'Materia (resumen)']
-    _encabezado(ws, 5, cols, [11, 14, 16, 12, 22, 14, 14, 12, 26, 20, 13, 11, 18, 11, 11, 60])
+            'Insumos recibidos', 'Insumos pendientes', 'Materia (resumen)', 'Programa', 'Última modificación',
+            'Modificado por']
+    _encabezado(ws, 5, cols, [11, 14, 16, 12, 22, 14, 14, 12, 26, 20, 13, 11, 18, 11, 11, 60, 34, 16, 16])
     for r in range(6, ultima + 1):
         s = lambda col: f'SEGUIMIENTO_2027!{col}{r}'
         vals = [f'={s("A")}', f'=IF({s("G")}="","",LEFT({s("G")},FIND(" ",{s("G")})-1))', f'={s("C")}',
@@ -125,22 +153,96 @@ def _crear_bd(wb, ultima):
                 f'={s("L")}', f'=IF({s("M")}="","",{s("M")})', f'=IF({s("N")}="","",{s("N")})',
                 f'=IF(OR(H{r}="",K{r}=""),"",MAX(0,K{r}-H{r}))', f'=IF({s("AC")}="","",{s("AC")})',
                 f'=COUNT(SEGUIMIENTO_2027!R{r}:W{r})+COUNTIF(SEGUIMIENTO_2027!R{r}:W{r},"Recibido*")',
-                f'=COUNTIF(SEGUIMIENTO_2027!R{r}:W{r},"Pendiente")', f'={s("AA")}']
+                f'=COUNTIF(SEGUIMIENTO_2027!R{r}:W{r},"Pendiente")', f'={s("AA")}',
+                f'={s("AF")}', f'=IF({s("AD")}="","",{s("AD")})', f'=IF({s("AE")}="","",{s("AE")})']
         for j, v in enumerate(vals, 1):
             c = ws.cell(row=r, column=j, value=v); c.font = _f(); c.border = BORDE
         for j in (8, 11): ws.cell(row=r, column=j).number_format = 'dd-mm-yyyy'
+        ws.cell(row=r, column=18).number_format = 'dd-mm-yyyy hh:mm'
     ws.freeze_panes = 'B6'
     ws.auto_filter.ref = f'A5:{get_column_letter(len(cols))}{ultima}'
     return ws
 
 
-def _crear_informe(wb, periodos):
+# Criterio de cada tabla del INFORME: (etiqueta, expresión del criterio). Si la expresión es $A{fila}, se compara con la
+# etiqueta; si es un texto entre comillas con *, se usa como patrón (p. ej. "Ministerial*").
+SERVICIOS_CAP = ['MINAGRI', 'SUBSE', 'ODEPA', 'INDAP', 'SAG', 'CONAF', 'CNR']
+COL_PROG_SEG = 'AF'        # Programa (fórmula desde CATALOGO_GLOSAS)
+COL_AUX_SEG = 'AG'         # Orden en alertas (auxiliar)
+
+
+def _programas_de(wb, ultima):
+    """Programas que tienen entregas en el libro (según CATALOGO_GLOSAS). Se fijan al armar el informe."""
+    catalogo = {}
+    for r in wb['CATALOGO_GLOSAS'].iter_rows(min_row=6, values_only=True):
+        if r[0]: catalogo[str(r[0]).strip()] = str(r[3] or '').strip()
+    usados = set()
+    ws = wb['SEGUIMIENTO_2027']
+    for r in range(6, ultima + 1):
+        idg = ws.cell(r, 5).value
+        if idg: usados.add(catalogo.get(str(idg).strip(), '') or 'Sin programa')
+    return sorted(usados)
+
+
+def _bloque_cumplimiento(ws, fila, titulo, etiqueta, filas, col_criterio, filtro, total_base):
+    """Tabla de cumplimiento con columnas que cuadran entre sí (control en la columna K).
+    filas: lista de (texto a mostrar, expresión de criterio). total_base: criterio que cuenta todas las entregas."""
+    R = lambda col: f'SEGUIMIENTO_2027!${col}$6:${col}${FIN}'
+    ws.cell(row=fila, column=1, value=titulo).font = _f(bold=True, size=11, color=AZUL)
+    cols = [etiqueta, 'Entregas', 'Cumplidas a tiempo', 'Cumplidas fuera de plazo', 'Pendientes', 'Vencidas sin cumplir',
+            'Sin fecha', 'Por evento', '% cumplimiento', 'Urgentes / próximas (30 días)', 'Cuadratura']
+    _encabezado_sin_ancho(ws, fila + 1, cols)
+    primera = fila + 2
+    for i, (texto, crit_expr) in enumerate(filas):
+        r = primera + i
+        crit = f'{R(col_criterio)},{crit_expr.format(r=r)},{filtro}'
+        ws.cell(row=r, column=1, value=texto).font = _f()
+        fx = [f'=COUNTIFS({crit})',
+              f'=COUNTIFS({crit},{R("L")},"Cumplido sin observación")+COUNTIFS({crit},{R("L")},"Cumplido con observación")',
+              f'=COUNTIFS({crit},{R("L")},"Cumplido fuera de plazo")',
+              f'=COUNTIFS({crit},{R("L")},"Pendiente")',
+              f'=COUNTIFS({crit},{R("L")},"Vencido sin cumplir")',
+              f'=COUNTIFS({crit},{R("L")},"Sin fecha")',
+              f'=COUNTIFS({crit},{R("L")},"No aplica*")']
+        _escribir(ws, r, fx, col_inicio=2)
+        ws.cell(row=r, column=9, value=f'=IFERROR((C{r}+D{r})/(B{r}-H{r}),"-")')
+        ws.cell(row=r, column=10, value=f'=COUNTIFS({crit},{R("Q")},"URGENTE")+COUNTIFS({crit},{R("Q")},"PRÓXIMO")')
+        ws.cell(row=r, column=11, value=f'=IF(B{r}=C{r}+D{r}+E{r}+F{r}+G{r}+H{r},"OK","REVISAR")')
+        for j in range(2, 12):
+            c = ws.cell(row=r, column=j); c.font = _f(); c.border = BORDE; c.alignment = Alignment(horizontal='center')
+        ws.cell(row=r, column=9).number_format = '0.0%'
+    ult = primera + len(filas) - 1
+    t = ult + 1
+    ws.cell(row=t, column=1, value='Total').font = _f(bold=True)
+    for j, L in zip(range(2, 9), 'BCDEFGH'):
+        ws.cell(row=t, column=j, value=f'=SUM({L}{primera}:{L}{ult})')
+    ws.cell(row=t, column=9, value=f'=IFERROR((C{t}+D{t})/(B{t}-H{t}),"-")').number_format = '0.0%'
+    ws.cell(row=t, column=10, value=f'=SUM(J{primera}:J{ult})')
+    ws.cell(row=t, column=11, value=f'=IF(B{t}=C{t}+D{t}+E{t}+F{t}+G{t}+H{t},"OK","REVISAR")')
+    for j in range(1, 12):
+        c = ws.cell(row=t, column=j); c.font = _f(bold=True); c.border = BORDE
+        if j > 1: c.alignment = Alignment(horizontal='center')
+    ws.cell(row=t, column=9).number_format = '0.0%'
+    c = ws.cell(row=t + 1, column=1, value='Control: entregas del filtro que no caen en ninguna fila de la tabla (debe ser 0)')
+    c.font = _f(italic=True, size=9, color='595959')
+    ws.cell(row=t + 1, column=2, value=f'=COUNTIFS({total_base})-B{t}').font = _f(italic=True, size=9)
+    ws.cell(row=t + 1, column=11, value=f'=IF(B{t + 1}=0,"OK","REVISAR")').font = _f(italic=True, size=9)
+    ws.cell(row=t + 1, column=11).alignment = Alignment(horizontal='center')
+    return t + 3          # siguiente fila libre
+
+
+def _crear_informe(wb, periodos, programas):
     if 'INFORME' in wb.sheetnames: del wb['INFORME']
     ws = wb.create_sheet('INFORME')
     _titulo(ws, 'Informe de cumplimiento de glosas 2027 — Partida 13',
             'Elija el período en la celda amarilla. Todas las cifras se recalculan desde SEGUIMIENTO_2027.')
-    for col, ancho in zip('ABCDEFGHIJ', [36, 15, 15, 15, 17, 17, 15, 15, 3, 14]):
+    for col, ancho in zip('ABCDEFGHIJK', [44, 12, 13, 14, 12, 14, 12, 11, 14, 17, 13]):
         ws.column_dimensions[col].width = ancho
+    ws['A4'] = 'Cifras calculadas al:'; ws['A4'].font = _f(bold=True)
+    ws['B4'] = '=TODAY()'; ws['B4'].number_format = 'dd-mm-yyyy'; ws['B4'].font = _f(bold=True)
+    ws['C4'] = ('Cumplimiento = cumplidas a tiempo + fuera de plazo, sobre entregas exigibles (sin "Por evento"). '
+                'La columna Cuadratura debe decir OK en todas las tablas y el bloque 7 debe dar OK.')
+    ws['C4'].font = _f(italic=True, size=8, color='595959')
     ws['A5'] = 'Período a consultar:'; ws['A5'].font = _f(bold=True)
     ws['B5'] = 'Todos'; ws['B5'].fill = INP; ws['B5'].font = _f(bold=True, color='0000FF'); ws['B5'].border = BORDE
     dv = DataValidation(type='list', formula1=f'=PARAMETROS!$E$6:$E${6 + len(periodos)}', allow_blank=False)
@@ -149,66 +251,60 @@ def _crear_informe(wb, periodos):
     ws['J5'] = '=IF(B5="Todos","*",B5)'; ws['J5'].font = _f(size=8, color='808080')
 
     R = lambda col: f'SEGUIMIENTO_2027!${col}$6:${col}${FIN}'
-    filtro_periodo = f'{R("I")},$J$5'
-
-    def titulo_bloque(fila, texto):
-        ws.cell(row=fila, column=1, value=texto).font = _f(bold=True, size=11, color=AZUL)
-
-    def cabecera(fila, cols):
-        _encabezado_sin_ancho(ws, fila, cols)
+    filtro = f'{R("I")},$J$5'
+    base = f'{R("A")},"<>"'
+    fila = 7
 
     # 1. Por responsable
-    titulo_bloque(7, '1. Cumplimiento por responsable')
-    cabecera(8, ['Responsable', 'Entregas', 'Cumplidas', 'Pendientes', 'Vencidas sin cumplir', 'Urgentes / próximas', 'Por evento', '% cumplimiento'])
-    for i, resp in enumerate(RESPONSABLES):
-        r = 9 + i
-        crit = f'{R("C")},$A{r},{filtro_periodo}'
-        ws.cell(row=r, column=1, value=resp)
-        fx = [f'=COUNTIFS({crit})',
-              f'=COUNTIFS({crit},{R("L")},"Cumplido*")',
-              f'=COUNTIFS({crit},{R("L")},"Pendiente")',
-              f'=COUNTIFS({crit},{R("L")},"Vencido sin cumplir")',
-              f'=COUNTIFS({crit},{R("Q")},"URGENTE")+COUNTIFS({crit},{R("Q")},"PRÓXIMO")',
-              f'=COUNTIFS({crit},{R("L")},"No aplica*")',
-              f'=IFERROR(C{r}/(B{r}-G{r}),"-")']
-        _escribir(ws, r, fx, pct=True)
-    rt = 9 + len(RESPONSABLES)
-    _escribir(ws, rt, [f'=SUM({L}9:{L}{rt - 1})' for L in 'BCDEFG'] + [f'=IFERROR(C{rt}/(B{rt}-G{rt}),"-")'], total=True, etiqueta='Total', pct=True)
-
-    # 2. Insumos por servicio
-    r0 = rt + 3
-    titulo_bloque(r0, '2. Insumos que los servicios entregan a UPROGE (compromisos ministeriales)')
-    cabecera(r0 + 1, ['Servicio', 'Insumos requeridos', 'Recibidos', 'Pendientes', '% recibido'])
+    fila = _bloque_cumplimiento(ws, fila, '1. Cumplimiento por responsable', 'Responsable',
+                                [(r, '$A{r}') for r in RESPONSABLES], 'C', filtro, f'{base},{filtro}')
+    # 2. Insumos que los servicios entregan a UPROGE (sin cambios respecto de la versión 2)
+    r0 = fila
+    ws.cell(row=r0, column=1, value='2. Insumos que los servicios entregan a UPROGE (compromisos ministeriales)').font = _f(bold=True, size=11, color=AZUL)
+    _encabezado_sin_ancho(ws, r0 + 1, ['Servicio', 'Insumos requeridos', 'Recibidos', 'Pendientes', '% recibido'])
     for i, (serv, col) in enumerate(zip(SERVICIOS, [get_column_letter(c) for c in COL_INSUMOS])):
         r = r0 + 2 + i
-        crit = f'{R("C")},"UPROGE",{filtro_periodo},{R(col)},"<>No aplica",{R(col)},"<>—"'
+        crit = f'{R("C")},"UPROGE",{filtro},{R(col)},"<>No aplica",{R(col)},"<>—"'
         _escribir(ws, r, [f'=COUNTIFS({crit})',
-                          f'=COUNTIFS({R("C")},"UPROGE",{filtro_periodo},{R(col)},">0")+COUNTIFS({R("C")},"UPROGE",{filtro_periodo},{R(col)},"Recibido*")',
-                          f'=COUNTIFS({R("C")},"UPROGE",{filtro_periodo},{R(col)},"Pendiente")',
+                          f'=COUNTIFS({R("C")},"UPROGE",{filtro},{R(col)},">0")+COUNTIFS({R("C")},"UPROGE",{filtro},{R(col)},"Recibido*")',
+                          f'=COUNTIFS({R("C")},"UPROGE",{filtro},{R(col)},"Pendiente")',
                           f'=IFERROR(C{r}/B{r},"-")'], etiqueta=serv, col_inicio=2, pct=True)
-    # 3. Por tipo de gestión
-    r1 = r0 + 2 + len(SERVICIOS) + 2
-    titulo_bloque(r1, '3. Por tipo de gestión')
-    cabecera(r1 + 1, ['Tipo de gestión', 'Entregas', 'Cumplidas', 'Pendientes', 'Vencidas sin cumplir'])
-    for i, tipo in enumerate(TIPOS):
-        r = r1 + 2 + i
-        crit = f'{R("G")},"{tipo}*",{filtro_periodo}'
-        _escribir(ws, r, [f'=COUNTIFS({crit})',
-                          f'=COUNTIFS({crit},{R("L")},"Cumplido*")',
-                          f'=COUNTIFS({crit},{R("L")},"Pendiente")',
-                          f'=COUNTIFS({crit},{R("L")},"Vencido sin cumplir")'], etiqueta=tipo)
-    # 4. Por período (sin filtro)
-    r2 = r1 + 2 + len(TIPOS) + 2
-    titulo_bloque(r2, '4. Por período (todas las entregas, sin filtro)')
-    cabecera(r2 + 1, ['Período', 'Entregas', 'Cumplidas', 'Pendientes', 'Vencidas sin cumplir', '% cumplimiento'])
-    for i, p in enumerate(periodos):
-        r = r2 + 2 + i
-        crit = f'{R("I")},$A{r}'
-        _escribir(ws, r, [f'=COUNTIFS({crit})',
-                          f'=COUNTIFS({crit},{R("L")},"Cumplido*")',
-                          f'=COUNTIFS({crit},{R("L")},"Pendiente")',
-                          f'=COUNTIFS({crit},{R("L")},"Vencido sin cumplir")',
-                          f'=IFERROR(C{r}/(B{r}-COUNTIFS({crit},{R("L")},"No aplica*")),"-")'], etiqueta=p, pct=True)
+    fila = r0 + 2 + len(SERVICIOS) + 2
+    # 3. Por tipo de reporte (incluye el articulado, que aún no está cargado)
+    tipos = [(t, '"' + p + '"') for t, p in zip(CG.TIPOS_REPORTE, ['Articulado*', 'Ministerial*', 'Institucional*', 'Externo*'])]
+    fila = _bloque_cumplimiento(ws, fila, '3. Por tipo de reporte (articulado, glosa ministerial, glosa institucional)',
+                                'Tipo de reporte', tipos, 'G', filtro, f'{base},{filtro}')
+    # 4. Por servicio (capítulo)
+    fila = _bloque_cumplimiento(ws, fila, '4. Por servicio (capítulo)', 'Servicio (capítulo)',
+                                [(s, '$A{r}') for s in SERVICIOS_CAP], 'D', filtro, f'{base},{filtro}')
+    # 5. Por programa
+    fila = _bloque_cumplimiento(ws, fila, '5. Por programa', 'Programa',
+                                [(p, '$A{r}') for p in programas], COL_PROG_SEG, filtro, f'{base},{filtro}')
+    # 6. Por período (sin filtro: muestra todos los períodos)
+    fila = _bloque_cumplimiento(ws, fila, '6. Por período (todas las entregas, sin filtro)', 'Período',
+                                [(p, '$A{r}') for p in periodos], 'I', base, base)
+    # 7. Controles de integridad: deben dar 0 (OK). Si no, hay un dato que corregir en SEGUIMIENTO_2027.
+    ws.cell(row=fila, column=1, value='7. Controles de integridad del libro (deben dar OK)').font = _f(bold=True, size=11, color=AZUL)
+    _encabezado_sin_ancho(ws, fila + 1, ['Control', 'Casos', 'Resultado'])
+    controles = [
+        ('Oficios con fecha posterior a hoy (se cuentan con la fecha registrada; revisar)',
+         f'=COUNTIF({R("N")},">"&TODAY())'),
+        ('Entregas sin programa asignado (ID glosa que no está en CATALOGO_GLOSAS)',
+         f'=COUNTIFS({R("E")},"<>",{R(COL_PROG_SEG)},"")'),
+        ('Cumplidas sin N° de oficio (M), sin N° UPROGE (X) y sin correo registrado',
+         f'=COUNTIFS({R("L")},"Cumplido*",{R("M")},"",{R("X")},"")'),
+    ]
+    for i, (texto, formula) in enumerate(controles):
+        r = fila + 2 + i
+        ws.cell(row=r, column=1, value=texto).font = _f(size=9)
+        ws.cell(row=r, column=2, value=formula).alignment = Alignment(horizontal='center')
+        ws.cell(row=r, column=3, value=f'=IF(B{r}=0,"OK","REVISAR")').alignment = Alignment(horizontal='center')
+        for j in (2, 3): ws.cell(row=r, column=j).font = _f(); ws.cell(row=r, column=j).border = BORDE
+    ws.conditional_formatting.add(f'C{fila + 2}:C{fila + 1 + len(controles)}', CellIsRule(
+        operator='equal', formula=['"REVISAR"'], fill=PatternFill('solid', fgColor='F8CBAD'),
+        font=Font(name='Arial', bold=True, color='9C0006')))
+    ws.conditional_formatting.add('K1:K400', CellIsRule(operator='equal', formula=['"REVISAR"'],
+                                  fill=PatternFill('solid', fgColor='F8CBAD'), font=Font(name='Arial', bold=True, color='9C0006')))
     ws.sheet_view.showGridLines = False
     return ws
 
@@ -233,7 +329,78 @@ def _escribir(ws, fila, formulas, etiqueta=None, total=False, col_inicio=2, pct=
             c.number_format = '0.0%'
 
 
+def _crear_alertas(wb):
+    """DETALLE_ALERTAS: lista automática de las entregas vencidas, urgentes o próximas (sin digitación)."""
+    if 'DETALLE_ALERTAS' in wb.sheetnames: del wb['DETALLE_ALERTAS']
+    ws = wb.create_sheet('DETALLE_ALERTAS')
+    _titulo(ws, 'Entregas con alerta: vencidas, urgentes y próximas (30 días)',
+            'Lista automática desde SEGUIMIENTO_2027 (columna Alerta). No se digita: para cambiar algo, cambie la fila de origen.')
+    ws['A4'] = 'Entregas con alerta:'; ws['A4'].font = _f(bold=True)
+    ws['C4'] = f'=MAX(SEGUIMIENTO_2027!${COL_AUX_SEG}$6:${COL_AUX_SEG}${FIN})'; ws['C4'].font = _f(bold=True)
+    ws['D4'] = (f'=IF(C4>{N_ALERTAS},"Hay más de {N_ALERTAS} alertas: filtre SEGUIMIENTO_2027 por la columna Alerta",'
+                f'"")')
+    ws['D4'].font = _f(bold=True, color='9C0006')
+    cols = ['#', 'Pos. (auxiliar)', 'ID entrega', 'Responsable', 'Servicio (capítulo)', 'ID glosa', 'Programa',
+            'Período', 'Vencimiento', 'Días restantes', 'Alerta', 'Estado', 'N° oficio']
+    _encabezado(ws, 5, cols, [6, 8, 11, 14, 14, 22, 34, 14, 13, 12, 13, 26, 18])
+    ws.column_dimensions['B'].hidden = True
+    origen = [('C', 'A'), ('D', 'C'), ('E', 'D'), ('F', 'E'), ('G', COL_PROG_SEG), ('H', 'I'), ('I', 'K'),
+              ('J', 'P'), ('K', 'Q'), ('L', 'L'), ('M', 'M')]
+    for k in range(N_ALERTAS):
+        r = 6 + k
+        ws[f'B{r}'] = f'=IFERROR(MATCH(ROWS($B$6:B{r}),SEGUIMIENTO_2027!${COL_AUX_SEG}$6:${COL_AUX_SEG}${FIN},0),"")'
+        ws[f'A{r}'] = f'=IF(B{r}="","",ROWS($A$6:A{r}))'
+        for dest, src in origen:
+            # Texto: se concatena "" para que una celda vacía no aparezca como 0. Fechas y números no se tocan.
+            sufijo = '' if dest in ('I', 'J') else '&""'
+            ws[f'{dest}{r}'] = f'=IF($B{r}="","",INDEX(SEGUIMIENTO_2027!${src}$6:${src}${FIN},$B{r}){sufijo})'
+        ws[f'I{r}'].number_format = 'dd-mm-yyyy'
+        for col in 'ACDEFGHIJKLM':
+            ws[f'{col}{r}'].font = _f(size=9); ws[f'{col}{r}'].border = BORDE
+    ws.conditional_formatting.add(f'K6:K{5 + N_ALERTAS}', CellIsRule(
+        operator='equal', formula=['"VENCIDO"'], fill=PatternFill('solid', fgColor='F8CBAD'),
+        font=Font(name='Arial', bold=True, color='9C0006')))
+    ws.freeze_panes = 'C6'
+    return ws
+
+
+N_ALERTAS = 500
+
+
+def _aplicar_seguimiento_v28(wb, ultima):
+    """Columnas AD (última modificación), AE (quién), AF (programa) y AG (orden de alerta) en SEGUIMIENTO_2027."""
+    ws = wb['SEGUIMIENTO_2027']
+    estilo = ws.cell(5, COL_AB)
+    for col, texto, ancho in [(CG.COL_MOD, CG.MOD_HDR, 18), (CG.COL_QUIEN, CG.QUIEN_HDR, 16),
+                              (32, 'Programa', 34), (33, 'Orden en alertas (auxiliar)', 14)]:
+        h = ws.cell(5, col, texto)
+        h.fill, h.font, h.alignment, h.border = copy(estilo.fill), copy(estilo.font), copy(estilo.alignment), copy(estilo.border)
+        ws.column_dimensions[get_column_letter(col)].width = ancho
+    for r in range(6, FIN + 1):
+        ws.cell(r, 32, f'=IFERROR(INDEX(CATALOGO_GLOSAS!$D$6:$D${FIN},MATCH(E{r},CATALOGO_GLOSAS!$A$6:$A${FIN},0)),"")')
+        ws.cell(r, 33, f'=IF(OR(Q{r}="VENCIDO",Q{r}="URGENTE",Q{r}="PRÓXIMO"),MAX(AG$5:AG{r - 1})+1,"")')
+    for r in range(6, ultima + 1):
+        for col in (CG.COL_MOD, CG.COL_QUIEN):
+            ws.cell(r, col).font = _f(); ws.cell(r, col).border = BORDE
+        ws.cell(r, CG.COL_MOD).number_format = 'dd-mm-yyyy hh:mm'
+
+
+def _aplicar_cortes_v28(wb):
+    """CORTES: versión del agente, usuario y huella SHA-256. Los cortes anteriores quedan marcados como tales."""
+    ws = wb['CORTES']
+    estilo = ws.cell(5, 7)
+    for col, texto, ancho in [(8, 'Versión del agente', 16), (9, 'Usuario que guardó', 18),
+                              (10, 'Huella del corte (SHA-256 de ID, estado y vencimiento)', 70)]:
+        h = ws.cell(5, col, texto)
+        h.fill, h.font, h.alignment, h.border = copy(estilo.fill), copy(estilo.font), copy(estilo.alignment), copy(estilo.border)
+        ws.column_dimensions[get_column_letter(col)].width = ancho
+    for r in range(6, ws.max_row + 1):
+        if isinstance(ws.cell(r, 1).value, datetime.datetime) and ws.cell(r, 10).value is None:
+            ws.cell(r, 8, '2.7 o anterior'); ws.cell(r, 9, '—'); ws.cell(r, 10, 'sin huella (anterior a 2.8)')
+
+
 def _crear_historial(wb):
+    if 'HISTORIAL' in wb.sheetnames: return wb['HISTORIAL']
     ws = wb.create_sheet('HISTORIAL')
     _titulo(ws, 'Historial de estados por corte',
             'Cada corte guarda el estado de todas las entregas en la fecha indicada. Lo escribe el agente (Guardar corte mensual).')
@@ -246,6 +413,7 @@ def _crear_historial(wb):
 
 
 def _crear_cortes(wb):
+    if 'CORTES' in wb.sheetnames: return wb['CORTES']
     ws = wb.create_sheet('CORTES')
     _titulo(ws, 'Cortes guardados: evolución del cumplimiento',
             'Un renglón por corte, con las cifras al momento de guardarlo (valores fijos, no se recalculan).')
@@ -261,8 +429,17 @@ def _leeme(wb):
         for c in fila:
             if isinstance(c.value, str) and 'cambiar Estado' in c.value:
                 c.value = c.value.replace('y cambiar Estado.', 'y registrar el oficio, la fecha y el resultado. El Estado se calcula solo.')
+    if any(isinstance(c.value, str) and 'Versión 2.8' in c.value for c in ws['A']):
+        return
     r = ws.max_row + 2
     lineas = [
+        ('H', 'Versión 2.8: cambios de estructura'),
+        ('', '• INFORME: tablas por responsable, tipo de reporte (articulado, glosa ministerial, glosa institucional), servicio, programa y período. Cada tabla tiene columna Cuadratura: debe decir OK.'),
+        ('', '• Cumplidas se separan en "a tiempo" y "fuera de plazo"; ambas cuentan como cumplimiento. % = (a tiempo + fuera de plazo) / entregas exigibles (sin "Por evento").'),
+        ('', '• DETALLE_ALERTAS: lista automática de entregas vencidas, urgentes y próximas, con responsable, oficio y programa.'),
+        ('', '• SEGUIMIENTO_2027: columnas AD (última modificación) y AE (quién la modificó), escritas por el agente. AF (programa) se calcula desde CATALOGO_GLOSAS.'),
+        ('', '• CORTES: versión del agente, usuario y huella SHA-256 del corte. "Verificar cortes" recalcula la huella desde HISTORIAL y avisa si algo fue alterado.'),
+        ('', '• Agregar el articulado 2027: sus obligaciones van en SEGUIMIENTO_2027 con Nivel de gestión que empiece por "Articulado"; aparecen solas en la tabla de tipo de reporte.'),
         ('H', 'Versión 2 (diciembre 2026): cambios de estructura'),
         ('', '• Estado (columna L) ya no se digita: se calcula con el N° y la fecha del oficio, el vencimiento y el Resultado (columna AC: Sin observación / Con observación).'),
         ('', '• Insumos (columnas R a W): al recibirse se escribe la fecha del correo como fecha real. "Pendiente" = no recibido; "No aplica" = el servicio no reporta esa entrega.'),
@@ -283,6 +460,7 @@ def aplicar_estructura(wb):
     ws = wb['SEGUIMIENTO_2027']
     ultima = _ultima_fila(ws)
     stats = {'estados': 0, 'notas': 0, 'insumos': 0, 'filas': ultima - 5}
+    # Pasos de la versión 2 (idempotentes: se pueden aplicar a un libro que ya es v2)
     # 1. Columna AC: resultado de la revisión, con los estados manuales de v1 convertidos
     h = ws.cell(5, COL_AC, RESULTADO_HDR)
     h.fill, h.font, h.alignment, h.border = copy(ws.cell(5, COL_AB).fill), copy(ws.cell(5, COL_AB).font), \
@@ -330,13 +508,18 @@ def aplicar_estructura(wb):
     _ampliar_rangos(wb, ultima)
     periodos = _periodos_de(ws, ultima)
     _parametros_periodos(wb, periodos)
-    _crear_bd(wb, ultima)
-    _crear_informe(wb, periodos)
+    # Versión 2.8: trazabilidad, alertas, cortes con huella e informe con cuadratura
+    _aplicar_seguimiento_v28(wb, ultima)
     _crear_historial(wb)
     _crear_cortes(wb)
+    _aplicar_cortes_v28(wb)
+    _crear_bd(wb, ultima)
+    _crear_alertas(wb)
+    _crear_informe(wb, periodos, _programas_de(wb, ultima))
+    _escribir_marca(wb)
     _leeme(wb)
-    orden = ['LEEME', 'RESUMEN', 'INFORME', 'COMPROMISOS', 'SEGUIMIENTO_2027', 'BD_GLOSAS', 'CORTES', 'HISTORIAL',
-             'CALENDARIO', 'HITOS_CONTROL', 'CATALOGO_GLOSAS', 'PARAMETROS']
+    orden = ['LEEME', 'RESUMEN', 'INFORME', 'DETALLE_ALERTAS', 'COMPROMISOS', 'SEGUIMIENTO_2027', 'BD_GLOSAS', 'CORTES',
+             'HISTORIAL', 'CALENDARIO', 'HITOS_CONTROL', 'CATALOGO_GLOSAS', 'PARAMETROS']
     wb._sheets = [wb[n] for n in orden if n in wb.sheetnames] + [s for s in wb.worksheets if s.title not in orden]
     wb.calculation.fullCalcOnLoad = True
     return stats
@@ -350,12 +533,13 @@ def actualizar_libro(ruta):
         wb = openpyxl.load_workbook(ruta)
     except PermissionError:
         raise CG.ErrorControlGlosas('El libro está abierto en Excel. Ciérrelo y vuelva a intentar.')
-    if es_v2(wb):
+    if es_v28(wb):
         return None
     for hoja in ('SEGUIMIENTO_2027', 'COMPROMISOS', 'CATALOGO_GLOSAS', 'PARAMETROS'):
         if hoja not in wb.sheetnames:
             raise CG.ErrorControlGlosas(f'Al libro le falta la hoja {hoja}; no se puede actualizar.')
-    copia = CG._respaldar_libro(ruta)
-    stats = aplicar_estructura(wb)
-    CG._guardar_libro(wb, ruta)
+    with CG.bloqueo_libro(ruta):
+        copia = CG._respaldar_libro(ruta)
+        stats = aplicar_estructura(wb)
+        CG._guardar_libro(wb, ruta)
     return dict(stats, respaldo=copia)

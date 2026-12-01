@@ -1,4 +1,4 @@
-AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 2.7b
+AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 2.8
 ========================================
 Al abrir aparece la ventana de bienvenida; el botón "Informe de Ejecución Presupuestaria" abre este agente.
 
@@ -8,6 +8,26 @@ VENTANAS Y PANTALLA (versión 2.7b)
   - Las ventanas del Control de Glosas y del Informe de Ejecución se pueden agrandar o reducir con el mouse.
   - El formulario de Ingreso de cumplimiento de Glosas tiene barra de desplazamiento; con la rueda del mouse
     se baja por el formulario.
+
+CONTROL DE GLOSAS: REPORTE, TRAZABILIDAD Y USO COMPARTIDO (versión 2.8)
+  - Botón "Reporte de cumplimiento (HTML)": genera un reporte que se abre en el navegador. Dentro se cambia la fecha
+    de corte y los filtros de tipo de reporte, servicio, programa y período. Se guarda en la carpeta Reportes del
+    Repositorio, con fecha y hora en el nombre. Funciona sin internet.
+  - Fecha de corte: un oficio cuenta como cumplido si su fecha es igual o anterior al corte. "Cumplido fuera de
+    plazo" cuenta como cumplimiento y se muestra aparte. Las entregas "Por evento" no son exigibles.
+  - INFORME: cada tabla tiene columna Cuadratura (debe decir OK). El bloque 7 son controles: si alguno dice REVISAR,
+    hay un dato que corregir en SEGUIMIENTO_2027 antes de presentar cifras.
+  - Fechas de oficio posteriores a hoy: se cuentan según la fecha registrada, pero el informe y el reporte las
+    marcan para revisión. Revise el dato (por ejemplo, un año mal escrito).
+  - Trazabilidad: en SEGUIMIENTO_2027, las columnas AD y AE muestran cuándo y quién modificó cada entrega.
+  - Uso compartido en SharePoint: al escribir, el agente deja un aviso (archivo .bloqueo_control_glosas.json) para que
+    otro equipo no escriba a la vez. El aviso vence a los 30 minutos. Si el libro está abierto en Excel, el agente
+    no escribe. El control de versiones de SharePoint sigue siendo la respaldo final: no borre versiones anteriores.
+  - Cortes: cada corte guarda la versión del agente, el usuario y una huella (SHA-256). "Verificar cortes" recalcula
+    la huella desde HISTORIAL y avisa si algún corte fue alterado. Los cortes anteriores a la 2.8 no tienen huella.
+  - DETALLE_ALERTAS: lista automática de vencidas, urgentes y próximas, con responsable, programa y oficio.
+  - Articulado 2027: aún no está cargado en el libro. La fila "Articulado (pendiente de carga)" aparecerá con cifras
+    cuando sus obligaciones se incorporen en SEGUIMIENTO_2027 con un Nivel de gestión que empiece por "Articulado".
 
 CONTROL Y SEGUIMIENTO GLOSAS (versión 2.7)
   - Botón "Control y Seguimiento Glosas" en la bienvenida. La primera vez, pulse "Configurar libro…" y elija el

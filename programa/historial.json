@@ -1,5 +1,54 @@
 [
  {
+  "version": "2.8",
+  "fecha": "01-12-2026",
+  "tipo": "Mayor",
+  "criticidad": "Alta",
+  "resumen": "Control de glosas: cuadratura y controles de integridad, cumplimiento a tiempo y fuera de plazo, trazabilidad por fila, cortes con huella, alertas y reporte HTML con fecha de corte.",
+  "cambios": [
+   {
+    "criticidad": "Crítica",
+    "texto": "Control de Glosas: el INFORME tiene columna Cuadratura en cada tabla (debe decir OK) y un bloque de controles de integridad (fechas de oficio posteriores a hoy, entregas sin programa, cumplidas sin N° de oficio)"
+   },
+   {
+    "criticidad": "Crítica",
+    "texto": "Cumplidas separadas en \"a tiempo\" y \"fuera de plazo\"; ambas cuentan como cumplimiento. % = (a tiempo + fuera de plazo) / entregas exigibles (sin \"Por evento\")"
+   },
+   {
+    "criticidad": "Alta",
+    "texto": "Trazabilidad por fila: SEGUIMIENTO_2027 registra la fecha y hora de la última modificación y quién la hizo (columnas AD y AE)"
+   },
+   {
+    "criticidad": "Alta",
+    "texto": "Uso compartido (SharePoint): el agente avisa si otra persona está usando el libro y no escribe a la vez; si el libro está abierto en Excel, lo informa"
+   },
+   {
+    "criticidad": "Alta",
+    "texto": "Cortes con huella SHA-256 (ID, estado y vencimiento) y usuario; el botón \"Verificar cortes\" avisa si un corte fue alterado"
+   },
+   {
+    "criticidad": "Alta",
+    "texto": "DETALLE_ALERTAS: lista automática de entregas vencidas, urgentes y próximas, con responsable, programa y N° de oficio"
+   },
+   {
+    "criticidad": "Alta",
+    "texto": "Reporte de cumplimiento (HTML): avance por tipo de reporte (articulado pendiente, glosa ministerial, glosa institucional, externo), servicio, programa y período, con fecha de corte que se compara con las fechas de oficio. Se abre en el navegador y funciona sin internet"
+   },
+   {
+    "criticidad": "Media",
+    "texto": "INFORME por tipo de reporte, servicio y programa, además de responsable y período; BD_GLOSAS con programa y última modificación para Power BI"
+   },
+   {
+    "criticidad": "Baja",
+    "texto": "Botones de la ventana en dos filas para que quepan en pantallas con escalado alto"
+   },
+   {
+    "criticidad": "Baja",
+    "texto": "Corregido: aplicar la estructura del libro dos veces duplicaba la hoja BD_GLOSAS; ahora es idempotente"
+   }
+  ]
+ },
+ {
   "version": "2.7b",
   "fecha": "01-12-2026",
   "tipo": "Menor",

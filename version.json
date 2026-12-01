@@ -1,12 +1,19 @@
 {
   "programa": "Agentes de Apoyo a la Gestión – UPROGE",
-  "version": "2.7b",
+  "version": "2.8",
   "fecha": "01-12-2026",
   "cambios": [
-    "[Media] Las ventanas se ajustan a la resolución y al tamaño de la pantalla: la fuente y la altura de las filas escalan según el alto de la pantalla, y ninguna ventana nace más grande que la pantalla",
-    "[Media] Ventanas redimensionables: el Control de Glosas y el Informe de Ejecución se pueden agrandar o reducir hasta un tamaño mínimo; el formulario de Ingreso de cumplimiento tiene barra de desplazamiento",
-    "[Baja] Control de Glosas: la ventana toma el ancho del contenido (sin cortar botones) y la descripción del pie ya no empuja los botones fuera de la vista",
-    "[Baja] Ingreso de cumplimiento de Glosas: los botones Guardar y Cerrar quedan fijos al pie, y la ventana se ajusta para no quedar tapada por la barra de tareas"
+    "[Crítica] Control de Glosas: el INFORME tiene columna Cuadratura en cada tabla (debe decir OK) y un bloque de controles de integridad (fechas de oficio posteriores a hoy, entregas sin programa, cumplidas sin N° de oficio)",
+    "[Crítica] Cumplidas separadas en \"a tiempo\" y \"fuera de plazo\"; ambas cuentan como cumplimiento. % = (a tiempo + fuera de plazo) / entregas exigibles (sin \"Por evento\")",
+    "[Alta] Trazabilidad por fila: SEGUIMIENTO_2027 registra la fecha y hora de la última modificación y quién la hizo (columnas AD y AE)",
+    "[Alta] Uso compartido (SharePoint): el agente avisa si otra persona está usando el libro y no escribe a la vez; si el libro está abierto en Excel, lo informa",
+    "[Alta] Cortes con huella SHA-256 (ID, estado y vencimiento) y usuario; el botón \"Verificar cortes\" avisa si un corte fue alterado",
+    "[Alta] DETALLE_ALERTAS: lista automática de entregas vencidas, urgentes y próximas, con responsable, programa y N° de oficio",
+    "[Alta] Reporte de cumplimiento (HTML): avance por tipo de reporte (articulado pendiente, glosa ministerial, glosa institucional, externo), servicio, programa y período, con fecha de corte que se compara con las fechas de oficio. Se abre en el navegador y funciona sin internet",
+    "[Media] INFORME por tipo de reporte, servicio y programa, además de responsable y período; BD_GLOSAS con programa y última modificación para Power BI",
+    "[Baja] Botones de la ventana en dos filas para que quepan en pantallas con escalado alto",
+    "[Baja] Corregido: aplicar la estructura del libro dos veces duplicaba la hoja BD_GLOSAS; ahora es idempotente"
   ],
-  "actualiza_catalogo": false
+  "actualiza_catalogo": false,
+  "resumen": "Control de glosas: cuadratura y controles de integridad, cumplimiento a tiempo y fuera de plazo, trazabilidad por fila, cortes con huella, alertas y reporte HTML con fecha de corte."
 }

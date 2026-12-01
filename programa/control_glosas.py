@@ -7,13 +7,15 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog, font as tkfont
 import control_glosas_datos as CG
 import control_glosas_libro as LIB
+import control_glosas_html as HT
+import webbrowser, pathlib
 import pantalla as PNT
 
 AZUL = '#006fb3'; AZUL_OSC = '#0a132d'; AZUL_CLARO = '#a8b7c7'; ROJO = '#fe6565'; AMARILLO = '#f2c728'
 GRIS_FONDO = '#f8f9fa'; GRIS_BORDE = '#dee2e6'; GRIS_TEXTO = '#4a4a4a'; GRIS_SUAVE = '#6c757d'; BLANCO = '#ffffff'
 RAIZ_AGENTE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RECURSOS = os.path.join(RAIZ_AGENTE, 'recursos')
-VERSION_GLOSAS = '2.7b'
+VERSION_GLOSAS = CG.VERSION_AGENTE
 FMT = '%d-%m-%Y'
 
 
@@ -133,11 +135,16 @@ class ControlGlosas(tk.Tk):
         pie = tk.Frame(self, bg=GRIS_FONDO, padx=24, pady=8); pie.pack(fill='x', side='bottom')
         self.lbl_pie = tk.Label(pie, text='', font=self.f['chica'], bg=GRIS_FONDO, fg=GRIS_SUAVE)
         self.lbl_pie.pack(side='top', anchor='w', fill='x', pady=(0, 6))   # descripción en su propia fila
-        ttk.Button(pie, text='Actualizar', style='Secundario.TButton', command=self.recargar).pack(side='right')
-        ttk.Button(pie, text='Guardar corte mensual', style='Secundario.TButton', command=self.guardar_corte_mensual).pack(side='right', padx=(0, 8))
-        ttk.Button(pie, text='Actualizar estructura del libro', style='Secundario.TButton', command=self.actualizar_estructura).pack(side='right', padx=(0, 8))
-        ttk.Button(pie, text='Configurar libro…', style='Secundario.TButton', command=self.configurar_libro).pack(side='right', padx=(0, 8))
-        ttk.Button(pie, text='Configurar repositorio…', style='Secundario.TButton', command=self.configurar_repositorio).pack(side='right', padx=(0, 8))
+        # Dos filas de botones: en pantallas con escalado alto no se salen por la derecha
+        fila1 = tk.Frame(pie, bg=GRIS_FONDO); fila1.pack(side='top', fill='x', pady=(0, 4))
+        fila2 = tk.Frame(pie, bg=GRIS_FONDO); fila2.pack(side='top', fill='x')
+        ttk.Button(fila1, text='Reporte de cumplimiento (HTML)', style='Primario.TButton', command=self.generar_reporte).pack(side='right')
+        ttk.Button(fila1, text='Guardar corte mensual', style='Secundario.TButton', command=self.guardar_corte_mensual).pack(side='right', padx=(0, 8))
+        ttk.Button(fila1, text='Verificar cortes', style='Secundario.TButton', command=self.verificar_cortes).pack(side='right', padx=(0, 8))
+        ttk.Button(fila1, text='Actualizar', style='Secundario.TButton', command=self.recargar).pack(side='right', padx=(0, 8))
+        ttk.Button(fila2, text='Configurar repositorio…', style='Secundario.TButton', command=self.configurar_repositorio).pack(side='right')
+        ttk.Button(fila2, text='Configurar libro…', style='Secundario.TButton', command=self.configurar_libro).pack(side='right', padx=(0, 8))
+        ttk.Button(fila2, text='Actualizar estructura del libro', style='Secundario.TButton', command=self.actualizar_estructura).pack(side='right', padx=(0, 8))
 
     def _ajustar_ancho(self):
         """Si el contenido pide más ancho que la ventana (pantallas chicas), la ventana se ensancha hasta donde quepa."""
@@ -158,7 +165,7 @@ class ControlGlosas(tk.Tk):
             messagebox.showinfo('Libro no configurado', 'Primero use "Configurar libro…".', parent=self); return
         if not messagebox.askyesno('Actualizar estructura del libro',
                                    'Se guardará una copia de seguridad del libro en la carpeta respaldos y luego se '
-                                   'actualizará su estructura a la versión 2. No se borra ningún dato.\n\n¿Continuar?', parent=self):
+                                   f'actualizará su estructura a la versión {LIB.ESTRUCTURA}. No se borra ningún dato.\n\n¿Continuar?', parent=self):
             return
         try:
             r = LIB.actualizar_libro(ruta)
@@ -166,13 +173,45 @@ class ControlGlosas(tk.Tk):
             messagebox.showerror('No se pudo actualizar', str(e) if isinstance(e, CG.ErrorControlGlosas) else f'{type(e).__name__}: {e}', parent=self)
             return
         if r is None:
-            messagebox.showinfo('Libro al día', 'El libro ya tiene la estructura de la versión 2.', parent=self)
+            messagebox.showinfo('Libro al día', f'El libro ya tiene la estructura de la versión {LIB.ESTRUCTURA}.', parent=self)
         else:
             messagebox.showinfo('Libro actualizado',
-                                f'Estructura actualizada a la versión 2.\n\nEstados convertidos: {r["estados"]}\n'
+                                f'Estructura actualizada a la versión {LIB.ESTRUCTURA}.\n\nEstados convertidos: {r["estados"]}\n'
                                 f'Notas de estado anterior: {r["notas"]}\nFechas de insumos convertidas: {r["insumos"]}\n\n'
                                 f'Copia de seguridad: {os.path.basename(r["respaldo"])}', parent=self)
         self.recargar()
+
+    def generar_reporte(self):
+        if not self.datos:
+            messagebox.showinfo('Libro no disponible', 'Configure y actualice el libro antes de generar el reporte.', parent=self); return
+        try:
+            carpeta = os.path.join(CG.ruta_repositorio(self.datos), 'Reportes')
+            ruta = HT.generar(self.datos, carpeta)
+        except Exception as e:
+            messagebox.showerror('No se pudo generar el reporte', str(e) if isinstance(e, CG.ErrorControlGlosas) else f'{type(e).__name__}: {e}', parent=self)
+            return
+        webbrowser.open(pathlib.Path(ruta).as_uri())
+        messagebox.showinfo('Reporte generado', f'Se generó el reporte y se abrió en el navegador.\n\n{ruta}\n\n'
+                            'Puede cambiar la fecha de corte y los filtros dentro del reporte.', parent=self)
+
+    def verificar_cortes(self):
+        ruta = CG.ruta_libro()
+        if not ruta or not os.path.exists(ruta):
+            messagebox.showinfo('Libro no configurado', 'Primero use "Configurar libro…".', parent=self); return
+        try:
+            cortes = CG.verificar_cortes(ruta)
+        except Exception as e:
+            messagebox.showerror('No se pudo verificar', str(e) if isinstance(e, CG.ErrorControlGlosas) else f'{type(e).__name__}: {e}', parent=self)
+            return
+        if not cortes:
+            messagebox.showinfo('Sin cortes', 'Todavía no hay cortes guardados en el libro.', parent=self); return
+        lineas = [f'{c["fecha"]:%d-%m-%Y}: {c["motivo"]}' for c in cortes]
+        alterados = [c for c in cortes if c['ok'] is False]
+        titulo = 'Cortes con alteraciones' if alterados else 'Cortes verificados'
+        if alterados:
+            messagebox.showwarning(titulo, '\n'.join(lineas), parent=self)
+        else:
+            messagebox.showinfo(titulo, '\n'.join(lineas), parent=self)
 
     def guardar_corte_mensual(self):
         if not self.datos:
