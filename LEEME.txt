@@ -1,6 +1,12 @@
-AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 3.0.1
+AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 3.1
 ========================================
 Al abrir aparece la ventana de bienvenida; el botón "Informe de Ejecución Presupuestaria" abre este agente.
+
+COMPARATIVO 2026 VS 2025 (versión 3.1)
+  - Botón "Comparativo 2026 vs 2025", después del Reporte Mensualizado. Genera un HTML en la carpeta MINAGRI del mes.
+  - Compara el devengo acumulado, el devengo mensual y el % de cumplimiento del año en curso con el año anterior.
+  - Requiere la carpeta de informes del año anterior en la configuración (carpeta_informes_anio_anterior).
+  - El año anterior comienza en octubre 2025: los meses anteriores quedan sin dato, y el devengo mensual de octubre 2025 no es comparable.
 
 INFORME DE EJECUCIÓN (versión 3.0.1)
   - Al presionar "Actualizar" el agente conserva el mes seleccionado. Antes volvía al último mes con los 12

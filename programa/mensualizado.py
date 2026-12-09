@@ -72,7 +72,8 @@ def resumir(base):
     b['_st'] = _num(b['Subtítulo']); b['_it'] = _num(b['Ítem']); b['_as'] = _num(b['Asignación'])
     b.loc[b['_as'] % 1000 == 0, '_as'] = 0          # asignación "000" = nivel ítem (como en el informe)
     b = b[~b['_st'].isin(EXCLUIR_SUBT)]
-    for m in MED: b[m] = pd.to_numeric(b[m], errors='coerce').fillna(0)
+    for m in MED:   # el consolidado de 2025 no trae 'Presupuesto Ley': se toma como 0
+        b[m] = pd.to_numeric(b[m], errors='coerce').fillna(0) if m in b.columns else 0.0
     b[['Servicio', 'Programa', 'Tipo']] = b[['Servicio', 'Programa', 'Tipo']].fillna('').astype(str)
     g = b.groupby(CLAVE)[MED].sum().reset_index()
     g = g[g[MED].abs().sum(axis=1) > 0.0005]
