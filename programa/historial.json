@@ -1,22 +1,5 @@
 [
   {
-    "version": "3.1",
-    "fecha": "09-12-2026",
-    "tipo": "Mayor",
-    "criticidad": "Alta",
-    "resumen": "Nuevo Comparativo 2026 vs 2025 y corrección de Actualizar en el Informe de Ejecución.",
-    "cambios": [
-      {
-        "criticidad": "Alta",
-        "texto": "Comparativo 2026 vs 2025: informe HTML con devengo acumulado, devengo mensual y % de cumplimiento del año en curso frente al año anterior. Botón \"Comparativo 2026 vs 2025\" después del Reporte Mensualizado. La serie del año anterior comienza en octubre 2025."
-      },
-      {
-        "criticidad": "Media",
-        "texto": "Informe de Ejecución: al presionar Actualizar se conserva el mes seleccionado. Antes volvía al último mes con los 12 informes completos."
-      }
-    ]
-  },
-  {
     "version": "3.0.1",
     "fecha": "09-12-2026",
     "tipo": "Menor",

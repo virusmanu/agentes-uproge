@@ -299,11 +299,9 @@ class App(tk.Tk):
         self.btn_dash.pack(side='left', padx=(0, 8))
         self.btn_mens = ttk.Button(b2, text='Reporte Mensualizado', style='Secundario.TButton', command=self.reporte_mensualizado)
         self.btn_mens.pack(side='left', padx=(0, 8))
-        self.btn_comp = ttk.Button(b2, text='Comparativo 2026 vs 2025', style='Secundario.TButton', command=self.comparativo)
-        self.btn_comp.pack(side='left', padx=(0, 8))
         self.btn_publicar = ttk.Button(b2, text='Aprobar y publicar…', style='Secundario.TButton', command=self.aprobar_publicar)
         self.btn_publicar.pack(side='right'); self.btn_publicar.state(['disabled'])
-        for w in (self.btn_abrir, self.btn_ideas, self.btn_resumen, self.btn_dash, self.btn_mens, self.btn_comp): w.state(['disabled'])
+        for w in (self.btn_abrir, self.btn_ideas, self.btn_resumen, self.btn_dash, self.btn_mens): w.state(['disabled'])
 
     def _pie(self):
         pie = tk.Frame(self, bg=GRIS_FONDO, padx=20, pady=8); pie.pack(fill='x', side='bottom')
@@ -579,7 +577,7 @@ class App(tk.Tk):
 
     def _mostrar(self, r):
         self._fin_trabajo(); self.resultado = r
-        for w in (self.btn_abrir, self.btn_ideas, self.btn_resumen, self.btn_dash, self.btn_mens, self.btn_comp, self.btn_publicar): w.state(['!disabled'])
+        for w in (self.btn_abrir, self.btn_ideas, self.btn_resumen, self.btn_dash, self.btn_mens, self.btn_publicar): w.state(['!disabled'])
         self.prog['value'] = self.prog['maximum']
         self.lbl_prog.configure(text='Listo. Archivo: ' + os.path.basename(r['salida']))
         self.lbl_res.configure(text=f'{r["nombre"]} · corte de decretos {r["corte"]:%d-%m-%Y}')
@@ -718,45 +716,6 @@ class App(tk.Tk):
                 import bitacora as BT; BT.registrar_accion(self.cfg['carpeta_informes'], r['anio'], r['mes'], 'Reporte Mensualizado HTML generado', os.path.basename(ruta))
             except Exception: pass
             if messagebox.askyesno('Reporte listo', f'Se generó el reporte mensualizado:\n\n{os.path.basename(ruta)}\n\nEstá en la carpeta MINAGRI del mes. Es un solo archivo: '
-                                   'se abre con doble clic en el navegador, se puede enviar por correo y funciona sin internet.\n\n¿Abrirlo ahora?', parent=self):
-                abrir(ruta)
-        threading.Thread(target=trabajo, daemon=True).start(); self.after(250, revisar)
-
-    def comparativo(self):
-        """Comparativo 2026 vs 2025: ejecución acumulada y mensual del año en curso frente al año anterior."""
-        r = self.resultado
-        if not r or not os.path.exists(r['salida']):
-            messagebox.showinfo('Comparativo 2026 vs 2025', 'Primero genere el consolidado del mes.', parent=self); return
-        anterior = self.cfg.get('carpeta_informes_anio_anterior', '').strip()
-        if not anterior or not os.path.isdir(anterior):
-            messagebox.showinfo('Comparativo 2026 vs 2025', 'Falta la carpeta de informes del año anterior.\n\nConfigúrela en Configuración (carpeta_informes_anio_anterior) '
-                                'y vuelva a intentarlo.', parent=self); return
-        from proceso import _abierto_en_excel
-        if _abierto_en_excel(r['salida']) and not messagebox.askyesno('Comparativo 2026 vs 2025', 'El consolidado está abierto en Excel. El comparativo usa la última versión guardada. ¿Continuar?', parent=self): return
-        import comparativo as CP
-        self.btn_comp.state(['disabled']); self.configure(cursor='watch')
-        self.log(f'Comparativo {r["anio"]} vs {r["anio"] - 1}: leyendo los consolidados de cada año…')
-        res, cola = {}, queue.Queue()   # la ventana solo se toca desde el hilo principal
-        def trabajo():
-            try: res['ruta'], res['c26'], res['c25'] = CP.generar(r['salida'], r['anio'], r['mes'], r['carpeta'], anterior, r['anio'] - 1, VERSION, log=cola.put)
-            except Exception as e: res['error'] = e
-            res['fin'] = True
-        def revisar():
-            while not cola.empty(): self.log(cola.get())
-            if res.get('fin'): fin()
-            else: self.after(250, revisar)
-        def fin():
-            self.btn_comp.state(['!disabled']); self.configure(cursor='')
-            if 'error' in res:
-                e = res['error']; self.log(f'  No se pudo generar: {e}')
-                messagebox.showerror('Comparativo 2026 vs 2025', f'No se pudo generar el comparativo ({type(e).__name__}: {e})', parent=self); return
-            ruta = res['ruta']; self.log(f'  Listo: {os.path.basename(ruta)}')
-            faltan = [f'{MESES[m - 1]} {r["anio"] - 1}' for m, ruta_, f in res['c25'] if f == 'falta' and m >= 10]
-            if faltan: self.log('  Sin consolidado del año anterior: ' + ', '.join(faltan))
-            try:
-                import bitacora as BT; BT.registrar_accion(self.cfg['carpeta_informes'], r['anio'], r['mes'], 'Comparativo 2026 vs 2025 HTML generado', os.path.basename(ruta))
-            except Exception: pass
-            if messagebox.askyesno('Comparativo listo', f'Se generó el comparativo:\n\n{os.path.basename(ruta)}\n\nEstá en la carpeta MINAGRI del mes. Es un solo archivo: '
                                    'se abre con doble clic en el navegador, se puede enviar por correo y funciona sin internet.\n\n¿Abrirlo ahora?', parent=self):
                 abrir(ruta)
         threading.Thread(target=trabajo, daemon=True).start(); self.after(250, revisar)
@@ -909,7 +868,7 @@ class App(tk.Tk):
 class Configuracion(tk.Toplevel):
     CAMPOS = (('carpeta_informes', 'Carpeta de informes mensuales', 'Contiene las carpetas "01 Enero 2026", "02 Febrero 2026", …', 'dir'),
               ('carpeta_presupuesto_vigente', 'Carpeta de Presupuesto Vigente', 'Contiene las 6 planillas "0X SERVICIO Presupuesto Vigente 2026.xlsx"', 'dir'),
-              ('carpeta_informes_anio_anterior', 'Carpeta de informes del año anterior (opcional)', 'Para el Comparativo 2026 vs 2025 y para comparar las Ideas Fuerza con igual mes del año anterior', 'dir'),
+              ('carpeta_informes_anio_anterior', 'Carpeta de informes del año anterior (opcional)', 'Para comparar las Ideas Fuerza con igual mes del año anterior', 'dir'),
               ('catalogo', 'Catálogo Maestro', 'Puede ser el catálogo compartido de la unidad (SharePoint), para que todos usen el mismo; vacío = el que trae el agente', 'file'),
               ('carpeta_actualizaciones', 'Carpeta compartida de actualizaciones (opcional)', 'Donde se dejan los .zip de versiones nuevas; la ventana avisa al abrirse si hay una', 'dir'),
               ('carpeta_decretos', 'Carpeta con PDF de decretos (opcional)', 'Se busca aquí el decreto antes de descargarlo de DIPRES (nombre del PDF con el N° del decreto)', 'dir'))
