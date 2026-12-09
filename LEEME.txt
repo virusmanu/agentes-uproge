@@ -1,6 +1,10 @@
-AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 3.0
+AGENTES DE APOYO A LA GESTIÓN – UPROGE · versión 3.0.1
 ========================================
 Al abrir aparece la ventana de bienvenida; el botón "Informe de Ejecución Presupuestaria" abre este agente.
+
+INFORME DE EJECUCIÓN (versión 3.0.1)
+  - Al presionar "Actualizar" el agente conserva el mes seleccionado. Antes volvía al último mes con los 12
+    informes completos (por ejemplo, de noviembre a octubre mientras faltaba un informe de noviembre).
 
 VENTANAS Y PANTALLA (versión 2.7b)
   - Las ventanas se ajustan a la resolución de la pantalla donde se ejecutan: el tamaño de letra y de filas crece

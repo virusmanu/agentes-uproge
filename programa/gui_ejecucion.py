@@ -431,15 +431,17 @@ class App(tk.Tk):
         self.destroy()
 
     def cargar_meses(self):
+        # Conserva el mes que el usuario tenía seleccionado (si sigue existiendo).
+        # Si no hay selección previa, usa el mes más reciente (la lista va del más nuevo al más antiguo).
+        previo = None
+        if getattr(self, 'meses', None) and self.cb_mes.current() >= 0:
+            i = self.cb_mes.current()
+            if i < len(self.meses): previo = self.meses[i][2]
         self.meses = meses_disponibles(self.cfg['carpeta_informes'])
         self.cb_mes['values'] = [f'{MESES[m-1]} {a}' for a, m, _ in self.meses]
         if self.meses:
-            # por defecto: el mes más reciente que ya tiene los 12 informes
-            self.cb_mes.current(0)
-            for i, (a, m, d) in enumerate(self.meses):
-                try:
-                    ubicar_archivos(os.path.join(self.cfg['carpeta_informes'], d)); self.cb_mes.current(i); break
-                except Exception: continue
+            idx = next((i for i, (_, _, d) in enumerate(self.meses) if d == previo), 0)
+            self.cb_mes.current(idx)
             self.revisar_mes()
         else:
             self.lbl_carpeta.configure(text='No hay carpetas de meses ("MM Mes AAAA") en la carpeta de informes configurada.')

@@ -1,13 +1,10 @@
 {
   "programa": "Agentes de Apoyo a la Gestión – UPROGE",
-  "version": "3.0",
-  "fecha": "01-12-2026",
+  "version": "3.0.1",
+  "fecha": "09-12-2026",
   "cambios": [
-    "[Crítica] Control de Glosas: buscador global en la cabecera. Busca por ID, glosa, oficio, materia, programa, responsable, período o estado; cada palabra debe aparecer; no distingue tildes",
-    "[Crítica] Control de Glosas: ficha de glosa. Muestra texto y compromisos, todas sus entregas con su oficio (doble clic abre el PDF), registro de cumplimiento y el historial de cambios de la bitácora",
-    "[Crítica] Control de Glosas: informe Word para la OPS del Senado y el gabinete (botón 'Informe para la OPS (Word)'): resumen, cumplimiento por responsable con suplente, vencidas, fuera de plazo, insumos por pedir, controles de integridad y nota metodológica. Se guarda en Reportes",
-    "[Alta] Control de Glosas: pruebas ampliadas a 19 (búsqueda, ficha, historial e informe Word)"
+    "[Media] Informe de Ejecución: Actualizar conserva el mes seleccionado; antes volvía al último mes con los 12 informes completos."
   ],
   "actualiza_catalogo": false,
-  "resumen": "Control de glosas 3.0: buscador global, ficha de glosa con oficios e historial, e informe Word para la OPS del Senado y el gabinete."
+  "resumen": "Corrección del Informe de Ejecución: Actualizar conserva el mes seleccionado."
 }

@@ -1,5 +1,18 @@
 [
   {
+    "version": "3.0.1",
+    "fecha": "09-12-2026",
+    "tipo": "Menor",
+    "criticidad": "Media",
+    "resumen": "Corrección del Informe de Ejecución: Actualizar conserva el mes seleccionado.",
+    "cambios": [
+      {
+        "criticidad": "Media",
+        "texto": "Informe de Ejecución: al presionar Actualizar se conserva el mes seleccionado. Antes volvía al último mes con los 12 informes completos."
+      }
+    ]
+  },
+  {
     "version": "3.0",
     "fecha": "01-12-2026",
     "tipo": "Mayor",
